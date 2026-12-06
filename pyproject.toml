@@ -1,0 +1,29 @@
+[project]
+name = "python-site-finalproject-migun"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "evgen",email = "evgeniy.migun@mail.ru"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "django (>=6.1.4,<7.0.0)",
+    "psycopg2-binary (>=2.9.13,<3.0.0)",
+    "django-environ (>=0.14.0,<0.15.0)",
+    "pillow (>=13.0.0,<14.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+package-mode = false
+[dependency-groups]
+dev = [
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-django (>=4.14.0,<5.0.0)",
+    "ruff (>=0.17.6,<0.18.0)"
+]
