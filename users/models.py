@@ -49,9 +49,9 @@ class User(AbstractUser):
     def is_moderator(self) -> bool:
         return self.role in {self.Role.MODERATOR, self.Role.ADMIN} or self.is_superuser
 
-    def get_default_location(self) -> str:
-        """Возвращает строку адреса для автоподстановки в объявление."""
-        parts = [self.city, self.street, self.house_number]
+    def get_full_address(self) -> str:
+        """Полный адрес пользователя (для доставки при аренде)."""
+        parts = [self.city, self.street, self.house_number, self.apartment_number]
         return ", ".join(part for part in parts if part)
 
     def __str__(self) -> str:
