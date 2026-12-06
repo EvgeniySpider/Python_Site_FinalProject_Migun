@@ -27,3 +27,50 @@ dev = [
     "pytest-django (>=4.14.0,<5.0.0)",
     "ruff (>=0.17.6,<0.18.0)"
 ]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+addopts = "--reuse-db"
+
+
+[tool.ruff]
+target-version = "py312"
+
+# Длина строки (совпадает для линтера и форматтера)
+line-length = 88
+
+# Файлы и директории, которые следует исключить
+exclude = [
+    ".git",
+    ".venv",
+    "build",
+    "dist",
+    "migrations",      # <-- ОБЯЗАТЕЛЬНО ДЛЯ DJANGO
+    "*/migrations/*",  # <-- исключаем вложенные миграции во всех приложениях
+]
+
+[tool.ruff.lint]
+# Включение наборов правил
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes (неиспользуемые переменные, импорты и т.д.)
+    "I",    # isort (сортировка импортов)
+    "B",    # flake8-bugbear (типичные логические баги)
+    "UP",   # pyupgrade (устаревший синтаксис)
+]
+
+# Игнорирование конкретных правил
+ignore = [
+    "E501", # Игнорировать длину строки (ее форматирует ruff format)
+]
+
+# Разрешить автоисправление (fix) для конкретных правил
+fixable = ["ALL"]
+unfixable = []
+
+[tool.ruff.format]
+# Настройки форматтера (Black-style)
+quote-style = "double"
+indent-style = "space"
