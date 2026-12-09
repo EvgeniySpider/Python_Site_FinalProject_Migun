@@ -42,11 +42,14 @@
                         <a class="nav-link" href="#">Личный кабинет ({{ user.username }})</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#">Выход</a>
+                        <form method="post" action="{% url 'logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="nav-link btn btn-link border-0">Выход</button>
+                        </form>
                     </li>
                 {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="#">Вход</a>
+                        <a class="nav-link" href="{% url 'login' %}">Вход</a>
                     </li>
                     <li class="nav-item">
                         <a class="btn btn-outline-light btn-sm ms-lg-2 my-1" href="#">Регистрация</a>
