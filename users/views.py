@@ -32,6 +32,3 @@ class CustomLoginView(LoginView):
     redirect_authenticated_user = (
         True  # Если юзер УЖЕ залогинен, не пускаем его на форму входа
     )
-
-    def get_success_url(self):
-        return reverse_lazy("home")  # Куда отправить после успешного входа
