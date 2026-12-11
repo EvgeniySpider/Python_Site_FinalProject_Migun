@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ad_object.title }} — DressRent{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-decoration-none">Главная</a></li>
+        {% if ad_object.category %}
+            <li class="breadcrumb-item text-muted">{{ ad_object.category.name }}</li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ ad_object.title|truncatechars:40 }}</li>
+    </ol>
+</nav>
+
+{% if ad_object.status != "approved" or not ad_object.is_active %}
+    <div class="alert alert-warning mb-4">
+        <div class="fw-bold">
+            Статус объявления: {{ ad_object.get_status_display }}
+            {% if not ad_object.is_active %} · Снято с публикации{% endif %}
+        </div>
+        {% if ad_object.moderation_comment %}
+            <div class="small mt-1">Комментарий модератора: {{ ad_object.moderation_comment }}</div>
+        {% endif %}
+    </div>
+{% endif %}
+
+<div class="card shadow-sm border-0 overflow-hidden mb-4">
+    <div class="row g-0">
+        <div class="col-lg-6 bg-light d-flex align-items-center justify-content-center">
+            {% if ad_object.image %}
+                <img
+                    src="{{ ad_object.image.url }}"
+                    class="img-fluid w-100 object-fit-cover"
+                    style="max-height: 520px;"
+                    alt="{{ ad_object.title }}"
+                >
+            {% else %}
+                <div class="text-muted py-5 my-5">Нет фотографии</div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card-body p-4 d-flex flex-column h-100">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    {% if ad_object.category %}
+                        <span class="badge bg-light text-dark border">{{ ad_object.category.name }}</span>
+                    {% endif %}
+                    {% if ad_object.size %}
+                        <span class="badge bg-light text-secondary border">Размер: {{ ad_object.size }}</span>
+                    {% endif %}
+                    {% if user.is_authenticated and ad_object.author == user %}
+                        <span class="badge bg-primary-subtle text-primary">Ваше объявление</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h3 fw-bold mb-2">{{ ad_object.title }}</h1>
+                <div class="fs-3 fw-bold text-dark mb-3">
+                    {{ ad_object.price }} ₽ <span class="fs-6 fw-normal text-muted">/ день</span>
+                </div>
+
+                <div class="text-muted small mb-3">
+                    <div><strong>Местоположение:</strong> {{ ad_object.full_location }}</div>
+                    {% if ad_object.available_from or ad_object.available_to %}
+                        <div class="mt-1">
+                            <strong>Доступно:</strong>
+                            {% if ad_object.available_from %}с {{ ad_object.available_from|date:"d.m.Y" }}{% endif %}
+                            {% if ad_object.available_to %}по {{ ad_object.available_to|date:"d.m.Y" }}{% endif %}
+                        </div>
+                    {% endif %}
+                    <div class="mt-1"><strong>Опубликовано:</strong> {{ ad_object.created_at|date:"d.m.Y H:i" }}</div>
+                </div>
+
+                <h2 class="h6 fw-bold mt-2">Описание</h2>
+                <p class="card-text text-body flex-grow-1">{{ ad_object.description|linebreaksbr }}</p>
+
+                <hr class="my-3">
+
+                <div class="bg-light rounded p-3 mb-3">
+                    <h3 class="h6 fw-bold mb-2">Контакты владельца</h3>
+                    <div class="small mb-1">
+                        <strong>Продавец:</strong> {{ ad_object.author.get_full_name|default:ad_object.author.username }}
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        <div class="small mb-1">
+                            <strong>Телефон:</strong> {{ ad_object.phone }}
+                        </div>
+                        {% if ad_object.email %}
+                            <div class="small">
+                                <strong>Email:</strong> {{ ad_object.email }}
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="alert alert-secondary py-2 px-3 mt-2 mb-0 small d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span>Контакты видны только авторизованным пользователям</span>
+                            <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-dark btn-sm">
+                                Войти
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    {% if user.is_authenticated and ad_object.author == user %}
+                        <a href="#" class="btn btn-outline-dark">Редактировать</a>
+                        <a href="#" class="btn btn-outline-danger">Удалить</a>
+                    {% elif user.is_authenticated %}
+                        <a href="#" class="btn btn-dark flex-grow-1">Запросить аренду</a>
+                    {% else %}
+                        <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-dark flex-grow-1">
+                            Войти, чтобы забронировать
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Отзывы ({{ ad_object.reviews.count }})</h2>
+            {% if user.is_authenticated and ad_object.author != user %}
+                <a href="#" class="btn btn-outline-dark btn-sm">Оставить отзыв</a>
+            {% endif %}
+        </div>
+
+        {% for review in ad_object.reviews.all %}
+            <div class="border-top pt-3 mt-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong>{{ review.author.username }}</strong>
+                    <span class="small text-muted">{{ review.created_at|date:"d.m.Y" }}</span>
+                </div>
+                <div class="mb-1">{{ review.get_rating_display }}</div>
+                {% if review.review_title %}
+                    <div class="fw-semibold">{{ review.review_title }}</div>
+                {% endif %}
+                <p class="mb-0 text-muted">{{ review.review_text|linebreaksbr }}</p>
+            </div>
+        {% empty %}
+            <p class="text-muted mb-0">Отзывов пока нет.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

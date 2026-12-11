@@ -26,6 +26,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", AdListView.as_view(), name="home"),
     path("auth/", include("users.urls")),
+    path("ad/", include("ads.urls")),
 ]
 
 if settings.DEBUG:

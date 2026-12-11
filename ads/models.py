@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.urls import reverse
 
 
 class Category(models.Model):
@@ -117,6 +118,14 @@ class Ad(models.Model):
             raise ValidationError(
                 {"available_to": "Дата окончания не может быть раньше даты начала."}
             )
+
+    def get_absolute_url(self) -> str:
+        if self.category_id and self.category:
+            return reverse(
+                "ad_detail",
+                kwargs={"category_slug": self.category.slug, "pk": self.pk},
+            )
+        return reverse("ad_detail_short", kwargs={"pk": self.pk})
 
     def __str__(self) -> str:
         return self.title

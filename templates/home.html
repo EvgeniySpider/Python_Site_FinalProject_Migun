@@ -62,7 +62,7 @@
                     <small class="text-muted">
                         {{ ad.author.username }} · {{ ad.created_at|date:"d.m.Y" }}
                     </small>
-                    <a href="#" class="btn btn-outline-dark btn-sm">
+                    <a href="{{ ad.get_absolute_url }}" class="btn btn-outline-dark btn-sm">
                         Подробнее
                     </a>
                 </div>
