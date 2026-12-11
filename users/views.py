@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.views import LoginView
@@ -24,6 +25,7 @@ class SignUpView(UserPassesTestMixin, CreateView):
     def form_valid(self, form):
         response = super().form_valid(form)
         login(self.request, self.object)
+        messages.success(self.request, f"Добро пожаловать, {self.object.username}!")
         return response
 
 
