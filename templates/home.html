@@ -1,10 +1,104 @@
 {% extends "base.html" %}
 
-{% block title %}Главная — Аренда одежды{% endblock %}
+{% block title %}Главная — DressRent{% endblock %}
 
 {% block content %}
-<div class="p-5 mb-4 bg-white rounded-3 shadow-sm">
-    <h1 class="display-6 fw-bold">Сервис аренды одежды</h1>
-    <p class="lead text-muted">Каркас работает! Скоро здесь появится каталог с поиском и фильтрами.</p>
+<div class="p-4 p-md-5 mb-4 bg-white rounded-3 shadow-sm border d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Аренда одежды</h1>
+        <p class="text-muted mb-0">Выбирайте наряды на мероприятия, фотосессии и на каждый день</p>
+    </div>
+    <div>
+        <a href="#" class="btn btn-dark">+ Разместить объявление</a>
+    </div>
 </div>
+
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for ad in ads %}
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 overflow-hidden">
+                {% if ad.image %}
+                    <img
+                        src="{{ ad.image.url }}"
+                        class="card-img-top object-fit-cover"
+                        style="height: 240px;"
+                        alt="{{ ad.title }}"
+                    >
+                {% else %}
+                    <div
+                        class="bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                        style="height: 240px;"
+                    >
+                        <span class="small">Нет фотографии</span>
+                    </div>
+                {% endif %}
+
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        {% if ad.category %}
+                            <span class="badge bg-light text-dark border">{{ ad.category.name }}</span>
+                        {% endif %}
+                        {% if ad.size %}
+                            <span class="badge bg-light text-secondary border">Размер: {{ ad.size }}</span>
+                        {% endif %}
+                        {% if user.is_authenticated and ad.author == user %}
+                            <span class="badge bg-primary-subtle text-primary">Ваше</span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="h5 card-title mb-2">{{ ad.title }}</h2>
+                    <p class="card-text text-muted small flex-grow-1">
+                        {{ ad.description|truncatechars:100 }}
+                    </p>
+
+                    <div class="mt-3">
+                        <div class="fs-5 fw-bold text-dark">{{ ad.price }} ₽ <span class="fs-6 fw-normal text-muted">/ день</span></div>
+                        <div class="text-muted small mt-1">{{ ad.full_location }}</div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white border-top-0 pt-0 pb-3 px-3 d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        {{ ad.author.username }} · {{ ad.created_at|date:"d.m.Y" }}
+                    </small>
+                    <a href="#" class="btn btn-outline-dark btn-sm">
+                        Подробнее
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="bg-white rounded-3 shadow-sm p-5 text-center">
+                <h3 class="h5 mb-2">Пока нет опубликованных объявлений</h3>
+                <p class="text-muted mb-0">
+                    Создайте тестовые объявления со статусом «Одобрено» в админке, и они появятся здесь.
+                </p>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+{% if is_paginated %}
+    <nav class="mt-4" aria-label="Навигация по страницам">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ page_obj.previous_page_number }}">Назад</a>
+                </li>
+            {% endif %}
+
+            <li class="page-item disabled">
+                <span class="page-link">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+            </li>
+
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link text-dark" href="?page={{ page_obj.next_page_number }}">Вперёд</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endif %}
 {% endblock %}

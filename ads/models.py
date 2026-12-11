@@ -73,7 +73,7 @@ class Ad(models.Model):
     )
 
     image = models.ImageField(
-        upload_to="ads/",
+        upload_to="clothes/",
         blank=True,
         null=True,
         verbose_name="Фотография",
