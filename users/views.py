@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth import login
-from django.contrib.auth.mixins import UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.views import View
 from django.views.generic import CreateView
 
-from .forms import CustomUserCreationForm
+from .forms import CustomLoginForm, CustomUserCreationForm, UserDataForm
 
 
 class SignUpView(UserPassesTestMixin, CreateView):
@@ -30,7 +31,25 @@ class SignUpView(UserPassesTestMixin, CreateView):
 
 
 class CustomLoginView(LoginView):
+    authentication_form = CustomLoginForm
     template_name = "users/login.html"
     redirect_authenticated_user = (
         True  # Если юзер УЖЕ залогинен, не пускаем его на форму входа
     )
+
+
+class UserDataView(LoginRequiredMixin, View):
+    def get(self, request):
+        form = UserDataForm(instance=request.user)
+        return render(request, "users/user_profile.html", {"form": form})
+
+    def post(self, request):
+        # Передаем и данные из формы, и экземпляр, который надо обновить
+        form = UserDataForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Данные в профиле успешно обновлены!")
+            return redirect("user_profile")
+
+        messages.error(request, "Пожалуйста, исправьте ошибки в форме.")
+        return render(request, "users/user_profile.html", {"form": form})
