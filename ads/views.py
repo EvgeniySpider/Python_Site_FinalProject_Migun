@@ -79,6 +79,12 @@ class EditAdView(LoginRequiredMixin, View):
     def post(self, request, pk):
         ad = get_object_or_404(Ad, pk=pk, author=request.user)
         form = EditAdForm(request.POST, request.FILES, instance=ad)
+        
+        if not form.is_valid():
+            messages.error(
+                request, "Пожалуйста, исправьте ошибки в форме и повторите попытку"
+            )
+            return render(request, "ads/ad_form.html", {"form": form})
 
         ad: Ad = form.save(commit=False)
 
