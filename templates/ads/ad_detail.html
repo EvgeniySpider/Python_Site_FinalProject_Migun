@@ -103,7 +103,7 @@
 
                 <div class="d-flex flex-wrap gap-2">
                     {% if user.is_authenticated and ad_object.author == user %}
-                        <a href="#" class="btn btn-outline-dark">Редактировать</a>
+                        <a href="{% url 'ad_edit' ad_object.pk %}" class="btn btn-outline-dark">Редактировать</a>
                         <a href="#" class="btn btn-outline-danger">Удалить</a>
                     {% elif user.is_authenticated %}
                         <a href="#" class="btn btn-dark flex-grow-1">Запросить аренду</a>

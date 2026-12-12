@@ -1,13 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.views.generic import DetailView
 
 from ads.models import Ad
 
-from .forms import CreateRentalModelForm
+from .forms import CreateRentalModelForm, EditAdForm
 
 
 class AdListView(View):
@@ -61,10 +61,37 @@ class CreateAdView(LoginRequiredMixin, View):
             )
             return render(request, "ads/ad_form.html", {"form": form})
 
-        ad = form.save(commit=False)
+        ad: Ad = form.save(commit=False)
         ad.author = request.user
         ad.status = Ad.Status.PENDING
         ad.save()
 
         messages.success(request, f"Вы успешно создали объявление об аренде {ad.title}")
+        return redirect(ad)
+
+
+class EditAdView(LoginRequiredMixin, View):
+    def get(self, request, pk):
+        ad = get_object_or_404(Ad, pk=pk, author=request.user)
+        form = EditAdForm(instance=ad)
+        return render(request, "ads/ad_form.html", {"form": form})
+
+    def post(self, request, pk):
+        ad = get_object_or_404(Ad, pk=pk, author=request.user)
+        form = EditAdForm(request.POST, request.FILES, instance=ad)
+
+        ad: Ad = form.save(commit=False)
+
+        if ad.status == Ad.Status.REJECTED or (set(form.changed_data) - {"is_active"}):
+            ad.status = Ad.Status.PENDING
+            ad.moderation_comment = ""
+            ad.save()
+            messages.success(request, "Объявление обновлено и отправлено на модерацию.")
+        elif "is_active" in form.changed_data:
+            ad.save()
+            action_text = "опубликовано" if ad.is_active else "снято с публикации"
+            messages.success(request, f"Объявление «{ad.title}» {action_text}.")
+        else:
+            messages.info(request, "Вы не внесли никаких изменений.")
+
         return redirect(ad)

@@ -29,3 +29,8 @@ class CreateRentalModelForm(BootstrapFormMixin, forms.ModelForm):
             "available_from",
             "available_to",
         )
+
+
+class EditAdForm(CreateRentalModelForm):
+    class Meta(CreateRentalModelForm.Meta):
+        fields = CreateRentalModelForm.Meta.fields + ("is_active",)
