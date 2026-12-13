@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.views.generic import DetailView
@@ -79,7 +79,7 @@ class EditAdView(LoginRequiredMixin, View):
     def post(self, request, pk):
         ad = get_object_or_404(Ad, pk=pk, author=request.user)
         form = EditAdForm(request.POST, request.FILES, instance=ad)
-        
+
         if not form.is_valid():
             messages.error(
                 request, "Пожалуйста, исправьте ошибки в форме и повторите попытку"
@@ -101,3 +101,24 @@ class EditAdView(LoginRequiredMixin, View):
             messages.info(request, "Вы не внесли никаких изменений.")
 
         return redirect(ad)
+
+
+class DeleteAdView(LoginRequiredMixin, View):
+    def get(self, request, pk):
+        ad = get_object_or_404(Ad, pk=pk, author=request.user)
+        return render(request, "ads/ad_confirm_delete.html", {"ad_object": ad})
+
+    def post(self, request, pk):
+        ad = get_object_or_404(Ad, pk=pk, author=request.user)
+        title = ad.title
+        try:
+            ad.delete()
+            messages.success(request, f"Объявление «{title}» успешно удалено.")
+        except ProtectedError:
+            ad.is_active = False
+            ad.save(update_fields=["is_active"])
+            messages.warning(
+                request,
+                f"По объявлению «{title}» уже есть оформленные сделки, поэтому оно не удалено, а снято с публикации.",
+            )
+        return redirect("home")
