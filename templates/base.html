@@ -18,17 +18,17 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'home' %}">Главная</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}text-info{% endif %}" href="{% url 'home' %}">Главная</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'ad_create' %}">Разместить объявление</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'ad_create' %}text-info{% endif %}" href="{% url 'ad_create' %}">Разместить объявление</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'my_ads' %}">Мои объявления</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'my_ads' %}text-info{% endif %}" href="{% url 'my_ads' %}">Мои объявления</a>
                 </li>
                 {% if user.is_authenticated and user.is_moderator %}
                     <li class="nav-item">
-                        <a class="nav-link text-warning" href="#">Модерация</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == '#' %}text-info{% endif %}" href="#">Модерация</a>
                     </li>
                 {% endif %}
             </ul>
@@ -36,10 +36,10 @@
             <ul class="navbar-nav ms-auto">
                 {% if user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="#">Заявки</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == '#' %}text-info{% endif %}" href="#">Заявки</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'user_profile' %}">Личный кабинет ({{ user.username }})</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'user_profile' %}text-info{% endif %}" href="{% url 'user_profile' %}">Личный кабинет ({{ user.username }})</a>
                     </li>
                     <li class="nav-item">
                         <form method="post" action="{% url 'logout' %}" class="d-inline">
