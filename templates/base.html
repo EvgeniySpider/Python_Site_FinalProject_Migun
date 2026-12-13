@@ -24,7 +24,7 @@
                     <a class="nav-link" href="{% url 'ad_create' %}">Разместить объявление</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Мои объявления</a>
+                    <a class="nav-link" href="{% url 'my_ads' %}">Мои объявления</a>
                 </li>
                 {% if user.is_authenticated and user.is_moderator %}
                     <li class="nav-item">

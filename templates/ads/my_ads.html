@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Мои объявления — DressRent{% endblock %}
+
+{% block content %}
+<div class="p-4 mb-4 bg-white rounded-3 shadow-sm border">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Мои объявления</h1>
+            <p class="text-muted mb-0">Управляйте вашими товарами, следите за модерацией и статусом публикации</p>
+        </div>
+        <div>
+            <a href="{% url 'ad_create' %}" class="btn btn-dark">+ Разместить объявление</a>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?filter=all" class="btn btn-sm {% if current_filter == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+            Все
+        </a>
+        <a href="?filter=active" class="btn btn-sm {% if current_filter == 'active' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+            Опубликованные
+        </a>
+        <a href="?filter=pending" class="btn btn-sm {% if current_filter == 'pending' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+            На модерации
+        </a>
+        <a href="?filter=rejected" class="btn btn-sm {% if current_filter == 'rejected' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+            Отклонённые
+        </a>
+        <a href="?filter=inactive" class="btn btn-sm {% if current_filter == 'inactive' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+            Снятые с публикации
+        </a>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for ad in ads %}
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 overflow-hidden">
+                {% if ad.image %}
+                    <img
+                        src="{{ ad.image.url }}"
+                        class="card-img-top object-fit-cover"
+                        style="height: 240px;"
+                        alt="{{ ad.title }}"
+                    >
+                {% else %}
+                    <div
+                        class="bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center"
+                        style="height: 240px;"
+                    >
+                        <span class="small">Нет фотографии</span>
+                    </div>
+                {% endif %}
+
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        {% if not ad.is_active %}
+                            <span class="badge bg-secondary-subtle text-secondary">Снято с публикации</span>
+                        {% elif ad.status == "approved" %}
+                            <span class="badge bg-success-subtle text-success">Опубликовано</span>
+                        {% elif ad.status == "pending" %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis">На модерации</span>
+                        {% elif ad.status == "rejected" %}
+                            <span class="badge bg-danger-subtle text-danger">Отклонено</span>
+                        {% endif %}
+
+                        {% if ad.category %}
+                            <span class="badge bg-light text-dark border">{{ ad.category.name }}</span>
+                        {% endif %}
+                        {% if ad.size %}
+                            <span class="badge bg-light text-secondary border">Размер: {{ ad.size }}</span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="h5 card-title mb-2">{{ ad.title }}</h2>
+                    <p class="card-text text-muted small flex-grow-1">
+                        {{ ad.description|truncatechars:100 }}
+                    </p>
+
+                    {% if ad.status == "rejected" and ad.moderation_comment %}
+                        <div class="alert alert-danger py-2 px-3 small mb-2">
+                            <strong>Причина отклонения:</strong> {{ ad.moderation_comment }}
+                        </div>
+                    {% endif %}
+
+                    <div class="mt-2">
+                        <div class="fs-5 fw-bold text-dark">{{ ad.price }} ₽ <span class="fs-6 fw-normal text-muted">/ день</span></div>
+                        <div class="text-muted small mt-1">{{ ad.full_location }}</div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white border-top-0 pt-0 pb-3 px-3">
+                    <div class="text-muted small mb-2">Создано {{ ad.created_at|date:"d.m.Y" }}</div>
+                    <div class="d-flex gap-1">
+                        <a href="{{ ad.get_absolute_url }}" class="btn btn-outline-dark btn-sm flex-grow-1">
+                            Открыть
+                        </a>
+                        <a href="{% url 'ad_edit' ad.pk %}" class="btn btn-outline-secondary btn-sm">
+                            Редактировать
+                        </a>
+                        <a href="{% url 'ad_delete' ad.pk %}" class="btn btn-outline-danger btn-sm">
+                            Удалить
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="bg-white rounded-3 shadow-sm p-5 text-center">
+                <h3 class="h5 mb-2">Объявлений по этому фильтру не найдено</h3>
+                <p class="text-muted mb-3">
+                    Разместите новое объявление или выберите другую вкладку фильтрации.
+                </p>
+                <a href="{% url 'ad_create' %}" class="btn btn-dark btn-sm">+ Разместить объявление</a>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import ProtectedError, Q
+from django.http import HttpRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.views.generic import DetailView
@@ -11,7 +12,7 @@ from .forms import CreateRentalModelForm, EditAdForm
 
 
 class AdListView(View):
-    def get(self, request):
+    def get(self, request: HttpRequest):
         ads = Ad.objects.filter(
             status=Ad.Status.APPROVED,
             is_active=True,
@@ -38,7 +39,7 @@ class AdDetailView(DetailView):
 
 
 class CreateAdView(LoginRequiredMixin, View):
-    def get(self, request):
+    def get(self, request: HttpRequest):
         user = request.user
 
         initial_data = {
@@ -52,7 +53,7 @@ class CreateAdView(LoginRequiredMixin, View):
 
         return render(request, "ads/ad_form.html", {"form": form})
 
-    def post(self, request):
+    def post(self, request: HttpRequest):
         form = CreateRentalModelForm(request.POST, request.FILES)
 
         if not form.is_valid():
@@ -71,12 +72,12 @@ class CreateAdView(LoginRequiredMixin, View):
 
 
 class EditAdView(LoginRequiredMixin, View):
-    def get(self, request, pk):
+    def get(self, request: HttpRequest, pk: int):
         ad = get_object_or_404(Ad, pk=pk, author=request.user)
         form = EditAdForm(instance=ad)
         return render(request, "ads/ad_form.html", {"form": form})
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int):
         ad = get_object_or_404(Ad, pk=pk, author=request.user)
         form = EditAdForm(request.POST, request.FILES, instance=ad)
 
@@ -104,11 +105,11 @@ class EditAdView(LoginRequiredMixin, View):
 
 
 class DeleteAdView(LoginRequiredMixin, View):
-    def get(self, request, pk):
+    def get(self, request: HttpRequest, pk: int):
         ad = get_object_or_404(Ad, pk=pk, author=request.user)
         return render(request, "ads/ad_confirm_delete.html", {"ad_object": ad})
 
-    def post(self, request, pk):
+    def post(self, request: HttpRequest, pk: int):
         ad = get_object_or_404(Ad, pk=pk, author=request.user)
         title = ad.title
         try:
@@ -122,3 +123,23 @@ class DeleteAdView(LoginRequiredMixin, View):
                 f"По объявлению «{title}» уже есть оформленные сделки, поэтому оно не удалено, а снято с публикации.",
             )
         return redirect("home")
+
+
+class MyAdsView(LoginRequiredMixin, View):
+    def get(self, request: HttpRequest):
+        ads = Ad.objects.filter(author=request.user).select_related("category")
+
+        current_filter = request.GET.get("filter", "all")
+
+        if current_filter == "active":
+            ads = ads.filter(status=Ad.Status.APPROVED, is_active=True)
+        elif current_filter == "pending":
+            ads = ads.filter(status=Ad.Status.PENDING)
+        elif current_filter == "rejected":
+            ads = ads.filter(status=Ad.Status.REJECTED)
+        elif current_filter == "inactive":
+            ads = ads.filter(is_active=False)
+
+        context = {"ads": ads, "current_filter": current_filter}
+
+        return render(request, "ads/my_ads.html", context)
