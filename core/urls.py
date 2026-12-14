@@ -27,6 +27,7 @@ urlpatterns = [
     path("", AdListView.as_view(), name="home"),
     path("auth/", include("users.urls")),
     path("ad/", include("ads.urls")),
+    path("rentals/", include("rentals.urls")),
 ]
 
 if settings.DEBUG:

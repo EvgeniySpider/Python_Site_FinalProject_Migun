@@ -28,7 +28,7 @@
                 </li>
                 {% if user.is_authenticated and user.is_moderator %}
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == '#' %}text-info{% endif %}" href="#">Модерация</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == '#' %}text-info{% endif %}" href="{% url 'ad_moderate' %}">Модерация</a>
                     </li>
                 {% endif %}
             </ul>
