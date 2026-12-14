@@ -8,16 +8,41 @@ from django.views.generic import DetailView
 
 from ads.models import Ad
 
-from .forms import CreateRentalModelForm, EditAdForm
+from .forms import AdSearchForm, CreateRentalModelForm, EditAdForm
 
 
 class AdListView(View):
-    def get(self, request: HttpRequest):
-        ads = Ad.objects.filter(
+    def get(self, request):
+        base_qs = Ad.objects.filter(
             status=Ad.Status.APPROVED,
             is_active=True,
-        ).select_related("author", "category")
-        return render(request, "home.html", {"ads": ads})
+        )
+        ads = base_qs.select_related("author", "category")
+
+        form = AdSearchForm(request.GET)
+        if form.is_valid():
+            data = form.cleaned_data
+            if data.get("q"):
+                ads = ads.filter(
+                    Q(title__icontains=data["q"]) | Q(description__icontains=data["q"])
+                )
+            if data.get("category"):
+                ads = ads.filter(category=data["category"])
+            if data.get("city"):
+                ads = ads.filter(city__icontains=data["city"])
+            if data.get("district"):
+                ads = ads.filter(district_or_street__icontains=data["district"])
+            if data.get("min_price") is not None:
+                ads = ads.filter(price__gte=data["min_price"])
+            if data.get("max_price") is not None:
+                ads = ads.filter(price__lte=data["max_price"])
+
+        cities = base_qs.values_list("city", flat=True).distinct().order_by("city")
+        return render(
+            request,
+            "home.html",
+            {"ads": ads, "search_form": form, "cities": cities},
+        )
 
 
 class AdDetailView(DetailView):

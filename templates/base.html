@@ -28,7 +28,7 @@
                 </li>
                 {% if user.is_authenticated and user.is_moderator %}
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == '#' %}text-info{% endif %}" href="{% url 'ad_moderate' %}">Модерация</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'ad_moderate' %}text-info{% endif %}" href="{% url 'ad_moderate' %}">Модерация</a>
                     </li>
                 {% endif %}
             </ul>
@@ -49,10 +49,10 @@
                     </li>
                 {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'login' %}">Вход</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'login' %}text-info{% endif %}" href="{% url 'login' %}">Вход</a>
                     </li>
                     <li class="nav-item">
-                        <a class="btn btn-outline-light btn-sm ms-lg-2 my-1" href="{% url 'register' %}">Регистрация</a>
+                        <a class="btn btn-outline-light btn-sm ms-lg-2 my-1 {% if request.resolver_match.url_name == 'register' %}text-info{% endif %}" href="{% url 'register' %}">Регистрация</a>
                     </li>
                 {% endif %}
             </ul>
