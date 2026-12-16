@@ -106,7 +106,7 @@
                         <a href="{% url 'ad_edit' ad_object.pk %}" class="btn btn-outline-dark">Редактировать</a>
                         <a href="{% url 'ad_delete' ad_object.pk %}" class="btn btn-outline-danger">Удалить</a>
                     {% elif user.is_authenticated %}
-                        <a href="#" class="btn btn-dark flex-grow-1">Запросить аренду</a>
+                        <a href="{% url 'ad_request' ad_object.pk %}" class="btn btn-dark flex-grow-1">Запросить аренду</a>
                     {% else %}
                         <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-dark flex-grow-1">
                             Войти, чтобы забронировать

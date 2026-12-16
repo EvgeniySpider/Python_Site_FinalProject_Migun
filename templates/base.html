@@ -38,6 +38,12 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == '#' %}text-info{% endif %}" href="#">Заявки</a>
                     </li>
+                    <a class="nav-link ..." href="#">
+                        Заявки
+                        {% if pending_requests_count %}
+                            <span class="badge rounded-pill bg-danger ms-1">{{ pending_requests_count }}</span>
+                        {% endif %}
+                    </a>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'user_profile' %}text-info{% endif %}" href="{% url 'user_profile' %}">Личный кабинет ({{ user.username }})</a>
                     </li>

@@ -1,10 +1,14 @@
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from ads.models import Ad
+
+from .forms import RentalRequestForm
+from .models import RentalRequest
 
 
 class ModerationView(View):
@@ -54,3 +58,47 @@ class ModerationView(View):
             messages.warning(request, f"Объявление «{ad.title}» отклонено.")
 
         return redirect("ad_moderate")
+
+
+class RentalRequestView(LoginRequiredMixin, View):
+    def get(self, request: HttpRequest, pk: int):
+        ad = get_object_or_404(Ad, pk=pk, status=Ad.Status.APPROVED, is_active=True)
+        if ad.author == request.user:
+            messages.warning("Вы не можете забронировать своё объявление")
+            return redirect(ad)
+
+        initial_data = {
+            "renter_phone": request.user.phone_number,
+            "delivery_address": request.user.get_full_address,
+        }
+
+        form = RentalRequestForm(initial=initial_data)
+
+        context = {"form": form, "ad": ad}
+        return render(request, "rentals/request.html", context)
+
+    def post(self, request: HttpRequest, pk: int):
+        ad = get_object_or_404(Ad, pk=pk, status=Ad.Status.APPROVED, is_active=True)
+        if ad.author == request.user:
+            messages.warning(request, "Вы не можете забронировать своё объявление")
+            return redirect(ad)
+
+        form = RentalRequestForm(request.POST, ad=ad)
+
+        if not form.is_valid():
+            messages.error(
+                request, "Пожалуйста, исправьте ошибки в форме и повторите попытку"
+            )
+            context = {"form": form, "ad": ad}
+            return render(request, "rentals/request.html", context)
+
+        rental_request: RentalRequest = form.save(commit=False)
+        rental_request.ad = ad
+        rental_request.renter = request.user
+        rental_request.status = RentalRequest.Status.PENDING
+
+        messages.success(
+            request, f'Заявка о бронировании "{ad.title}" успешно отправлена'
+        )
+        rental_request.save()
+        return redirect("home")
