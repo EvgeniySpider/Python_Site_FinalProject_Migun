@@ -64,15 +64,15 @@ class RentalRequestView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest, pk: int):
         ad = get_object_or_404(Ad, pk=pk, status=Ad.Status.APPROVED, is_active=True)
         if ad.author == request.user:
-            messages.warning("Вы не можете забронировать своё объявление")
+            messages.warning(request, "Вы не можете забронировать своё объявление")
             return redirect(ad)
 
         initial_data = {
             "renter_phone": request.user.phone_number,
-            "delivery_address": request.user.get_full_address,
+            "delivery_address": request.user.get_full_address(),
         }
 
-        form = RentalRequestForm(initial=initial_data)
+        form = RentalRequestForm(initial=initial_data, ad=ad)
 
         context = {"form": form, "ad": ad}
         return render(request, "rentals/request.html", context)
@@ -97,8 +97,9 @@ class RentalRequestView(LoginRequiredMixin, View):
         rental_request.renter = request.user
         rental_request.status = RentalRequest.Status.PENDING
 
+        rental_request.save()
         messages.success(
             request, f'Заявка о бронировании "{ad.title}" успешно отправлена'
         )
-        rental_request.save()
+
         return redirect("home")
