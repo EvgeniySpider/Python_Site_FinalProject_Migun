@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
 
+from ads.models import Ad
 from core.mixins import BootstrapFormMixin
 
 from .models import RentalRequest
@@ -24,7 +25,7 @@ class RentalRequestForm(BootstrapFormMixin, forms.ModelForm):
             "comment": forms.Textarea(attrs={"rows": 4}),
         }
 
-    def __init__(self, *args, ad=None, **kwargs):
+    def __init__(self, *args, ad: Ad | None = None, **kwargs):
         self.ad = ad
         super().__init__(*args, **kwargs)
 
@@ -36,7 +37,7 @@ class RentalRequestForm(BootstrapFormMixin, forms.ModelForm):
             self.fields["start_date"].widget.attrs["min"] = min_date.isoformat()
             self.fields["end_date"].widget.attrs["min"] = min_date.isoformat()
 
-            if self.ad.available_to:
+            if self.ad.available_to and min_date <= self.ad.available_to:
                 max_str = self.ad.available_to.isoformat()
                 self.fields["start_date"].widget.attrs["max"] = max_str
                 self.fields["end_date"].widget.attrs["max"] = max_str
