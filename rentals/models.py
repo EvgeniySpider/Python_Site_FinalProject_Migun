@@ -105,7 +105,7 @@ class RentalRequest(models.Model):
         return self.ad.price * self.rental_days * self.quantity
 
     def __str__(self) -> str:
-        return f"Заявка #{self.pk} на «{self.ad.title}» от {self.renter}"
+        return f"Заявка №{self.pk} на «{self.ad.title}» от {self.renter}"
 
 
 class Transaction(models.Model):

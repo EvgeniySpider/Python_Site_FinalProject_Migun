@@ -1,5 +1,7 @@
-from ads.models import Ad
 from django.http import HttpRequest
+
+from ads.models import Ad
+
 from .models import RentalRequest
 
 

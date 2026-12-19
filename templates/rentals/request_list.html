@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Входящие заявки на аренду — DressRent{% endblock %}
+
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-8">
+        {% if requests %}
+            <h3>Ваши входящие заявки на аренду:</h3>
+
+            {% for req in requests %}
+
+                    <form method='post' action="{% url 'ad_incoming_requests' req.pk %}">
+                        <div> {{ req }} </div>
+                        {% csrf_token %}
+                        <button name='decision' value='approve' type="submit" class="btn btn-dark px-4">Одобрить</button>
+                        <button name='decision' value='refuse' type="submit" class="btn btn-dark px-4">Отказать</button>
+                    </form>
+                    <br>
+
+                {% endfor %}
+            
+        {% else %}
+            <h3>У вас пока что нет входящих заявок на аренду</h3>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}

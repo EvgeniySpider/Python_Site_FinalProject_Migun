@@ -103,3 +103,25 @@ class RentalRequestView(LoginRequiredMixin, View):
         )
 
         return redirect("home")
+
+
+class RentalRequestListView(LoginRequiredMixin, View):
+    def get(self, request: HttpRequest, pk: int | None = None):
+        if pk is not None:
+            return redirect("ad_incoming_requests")
+
+        incoming_requests = RentalRequest.objects.filter(
+            ad__author=request.user, status=RentalRequest.Status.PENDING
+        ).select_related("ad", "renter")
+
+        return render(
+            request, "rentals/request_list.html", {"requests": incoming_requests}
+        )
+
+    def post(self, request: HttpRequest, pk: int | None = None):
+        if pk is None:
+            return redirect("ad_incoming_requests")
+
+        request.POST.get("decision")
+
+        return redirect("ad_incoming_requests")
