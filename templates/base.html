@@ -28,7 +28,11 @@
                 </li>
                 {% if user.is_authenticated and user.is_moderator %}
                     <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'ad_moderate' %}text-info{% endif %}" href="{% url 'ad_moderate' %}">Модерация</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'ad_moderate' %}text-info{% endif %}" href="{% url 'ad_moderate' %}">Модерация
+                            {% if pending_moderation_count %}
+                                <span class="badge rounded-pill bg-danger ms-1">{{ pending_moderation_count }}</span>
+                            {% endif %}
+                        </a>
                     </li>
                 {% endif %}
             </ul>

@@ -1,9 +1,9 @@
 from ads.models import Ad
-
+from django.http import HttpRequest
 from .models import RentalRequest
 
 
-def notifications_counts(request):
+def notifications_counts(request: HttpRequest):
     if not request.user.is_authenticated:
         return {}
 
