@@ -109,7 +109,7 @@ class RentalRequestView(LoginRequiredMixin, View):
 class RentalRequestListView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest, pk: int | None = None):
         if pk is not None:
-            return redirect("ad_incoming_request_action")
+            return redirect("ad_incoming_requests")
 
         incoming_requests = RentalRequest.objects.filter(
             ad__author=request.user, status=RentalRequest.Status.PENDING
@@ -146,11 +146,11 @@ class RentalRequestListView(LoginRequiredMixin, View):
 
     def post(self, request: HttpRequest, pk: int | None = None):
         if pk is None:
-            return redirect("ad_incoming_request_action")
+            return redirect("ad_incoming_requests")
 
         lessor_answer = request.POST.get("decision")
         if lessor_answer not in ("approve", "refuse"):
-            return redirect("ad_incoming_request_action")
+            return redirect("ad_incoming_requests")
 
         with transaction.atomic():
             try:
@@ -167,7 +167,7 @@ class RentalRequestListView(LoginRequiredMixin, View):
                     request,
                     f"Заявка на аренду уже находится в статусе «{rental_object.get_status_display()}».",
                 )
-                return redirect("ad_incoming_request_action")
+                return redirect("ad_incoming_requests")
 
             if lessor_answer == "refuse":
                 rental_object.status = RentalRequest.Status.REJECTED
@@ -194,4 +194,4 @@ class RentalRequestListView(LoginRequiredMixin, View):
                     f"Заявка на «{rental_object.ad.title}» одобрена! Ожидается оплата {rental_object.total_price} ₽.",
                 )
 
-        return redirect("ad_incoming_request_action")
+        return redirect("ad_incoming_requests")

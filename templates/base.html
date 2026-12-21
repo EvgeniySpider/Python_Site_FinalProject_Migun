@@ -41,7 +41,7 @@
                 {% if user.is_authenticated %}
                     <li class="nav-item">
                     </li>
-                        <a class="nav-link {% if request.resolver_match.url_name == 'ad_incoming_request_action' %}text-info{% endif %}" href="{% url 'ad_incoming_request_action' %}">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'ad_incoming_requests' %}text-info{% endif %}" href="{% url 'ad_incoming_requests' %}">
                             Заявки
                             {% if pending_requests_count %}
                                 <span class="badge rounded-pill bg-danger ms-1">{{ pending_requests_count }}</span>

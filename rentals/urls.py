@@ -7,7 +7,7 @@ urlpatterns = [
     path(
         "request_list/",
         RentalRequestListView.as_view(),
-        name="ad_incoming_request_action",
+        name="ad_incoming_requests",
     ),
     path(
         "request_list/<int:pk>/",
