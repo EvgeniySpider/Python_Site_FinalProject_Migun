@@ -4,11 +4,11 @@ from .views import ModerationView, RentalRequestListView, RentalRequestView
 
 urlpatterns = [
     path("moderate/", ModerationView.as_view(), name="ad_moderate"),
-    path("request_list/", RentalRequestListView.as_view(), name="ad_incoming_requests"),
+    path("request_list/", RentalRequestListView.as_view(), name="ad_incoming_request_action"),
     path(
         "request_list/<int:pk>/",
         RentalRequestListView.as_view(),
-        name="ad_incoming_requests",
+        name="ad_incoming_request_action",
     ),
     path("moderation/<int:pk>/", ModerationView.as_view(), name="ad_moderate_action"),
     path("request/<int:pk>", RentalRequestView.as_view(), name="ad_request"),

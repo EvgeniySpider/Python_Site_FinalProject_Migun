@@ -17,6 +17,10 @@ up: ## Запустить docker compose в фоне
 down: ## Остановить и удалить контейнеры
 	docker compose down
 
+# Запустить сервер
+run: ## Запустить сервер при запущенной БД в compose
+	python3 manage.py runserver
+
 # Логи (следить)
 logs: ## Показать логи контейнеров
 	docker compose logs -f
