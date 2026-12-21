@@ -7,7 +7,7 @@ help:
 
 # Активировать виртуальное окружение Poetry (в текущей оболочке)
 env: ## Активировать Poetry-окружение
-	eval $$(poetry env activate)
+	@echo "Запусти вручную: eval $$(poetry env activate)"
 
 # Поднять контейнеры в фоне
 up: ## Запустить docker compose в фоне

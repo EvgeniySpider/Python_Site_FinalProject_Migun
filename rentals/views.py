@@ -113,11 +113,36 @@ class RentalRequestListView(LoginRequiredMixin, View):
 
         incoming_requests = RentalRequest.objects.filter(
             ad__author=request.user, status=RentalRequest.Status.PENDING
-        ).select_related("ad", "renter")
+        ).select_related("ad", "ad__category", "renter")
 
-        return render(
-            request, "rentals/request_list.html", {"requests": incoming_requests}
-        )
+        outbound_requests = RentalRequest.objects.filter(
+            renter=request.user
+        ).select_related("ad", "ad__category", "ad__author", "transaction")
+
+        status_map = {
+            "outbound_in_progress": RentalRequest.Status.PENDING,
+            "outbound_approved": RentalRequest.Status.APPROVED,
+            "outbound_rejected": RentalRequest.Status.REJECTED,
+            "outbound_cancelled": RentalRequest.Status.CANCELLED,
+        }
+
+        req_filter = request.GET.get("filter", "all")
+        valid_filters = {"all", "incoming", "outbound", *status_map.keys()}
+        if req_filter not in valid_filters:
+            req_filter = "all"
+
+        context = {"current_filter": req_filter}
+
+        if req_filter in ("all", "incoming"):
+            context["incoming_requests"] = incoming_requests
+        if req_filter in ("all", "outbound"):
+            context["outbound_requests"] = outbound_requests
+        elif req_filter in status_map:
+            context["outbound_requests"] = outbound_requests.filter(
+                status=status_map[req_filter]
+            )
+
+        return render(request, "rentals/request_list.html", context)
 
     def post(self, request: HttpRequest, pk: int | None = None):
         if pk is None:
