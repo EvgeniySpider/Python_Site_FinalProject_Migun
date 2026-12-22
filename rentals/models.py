@@ -167,6 +167,15 @@ class Review(models.Model):
         FOUR = 4, "⭐⭐⭐⭐"
         FIVE = 5, "⭐⭐⭐⭐⭐"
 
+    class Status(models.TextChoices):
+        PENDING = "pending", "На модерации"
+        APPROVED = "approved", "Одобрено"
+        REJECTED = "rejected", "Отклонено"
+
+    class DealStatus(models.TextChoices):
+        COMPLETED = "completed", "Сделка состоялась"
+        NOT_COMPLETED = "not_completed", "Сделка не состоялась"
+
     ad = models.ForeignKey(
         Ad,
         on_delete=models.CASCADE,
@@ -198,10 +207,28 @@ class Review(models.Model):
         verbose_name="Дата создания",
     )
 
+    deal_status = models.CharField(
+        max_length=20,
+        choices=DealStatus.choices,
+        default=DealStatus.NOT_COMPLETED,
+        verbose_name="Статус сделки",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        verbose_name="Статус модерации",
+    )
+    moderation_comment = models.TextField(
+        blank=True,
+        default="",
+        verbose_name="Комментарий модератора",
+    )
+
     class Meta:
         verbose_name = "Отзыв"
         verbose_name_plural = "Отзывы"
-        ordering = ["-created_at"]
+        ordering = ["deal_status", "-created_at"]
         constraints = [
             models.UniqueConstraint(
                 fields=["ad", "author"],
