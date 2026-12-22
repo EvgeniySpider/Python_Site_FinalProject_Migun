@@ -1,17 +1,91 @@
 {% extends "base.html" %}
 
-{% block title %}
-    Отзыв — DressRent
-{% endblock %}
+{% block title %}Оставить отзыв — DressRent{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-9 col-xl-8">
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 overflow-hidden">
+            {% if ad.image %}
+                <img
+                    src="{{ ad.image.url }}"
+                    class="card-img-top object-fit-cover"
+                    style="height: 220px;"
+                    alt="{{ ad.title }}"
+                >
+            {% endif %}
+            <div class="card-body">
+                {% if deal_status == "completed" %}
+                    <span class="badge bg-success-subtle text-success mb-2">Сделка состоялась</span>
+                {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary mb-2">Сделка не состоялась</span>
+                {% endif %}
+
+                <h2 class="h5 fw-bold mb-2">{{ ad.title }}</h2>
+                <div class="small text-muted">
+                    <div><strong>Продавец:</strong> {{ ad.author.username }}</div>
+                    <div><strong>Локация:</strong> {{ ad.full_location }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
         <div class="card shadow-sm border-0">
-            <div class="card-body p-4 p-md-5">
-                {{ form.as_p }}
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-2">Оставить отзыв</h1>
+                <p class="text-muted small mb-4">
+                    После отправки отзыв пройдёт модерацию и появится на странице объявления.
+                </p>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.rating.id_for_label }}" class="form-label fw-semibold">
+                            {{ form.rating.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.rating }}
+                        {% if form.rating.errors %}
+                            <div class="text-danger small mt-1">{{ form.rating.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.review_title.id_for_label }}" class="form-label fw-semibold">
+                            {{ form.review_title.label }}
+                        </label>
+                        {{ form.review_title }}
+                        {% if form.review_title.errors %}
+                            <div class="text-danger small mt-1">{{ form.review_title.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.review_text.id_for_label }}" class="form-label fw-semibold">
+                            {{ form.review_text.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.review_text }}
+                        {% if form.review_text.errors %}
+                            <div class="text-danger small mt-1">{{ form.review_text.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-dark px-4">Отправить отзыв</button>
+                        <a href="{{ ad.get_absolute_url }}" class="btn btn-outline-secondary">Отмена</a>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 </div>
-{% endblock %}
+{% endblock content %}

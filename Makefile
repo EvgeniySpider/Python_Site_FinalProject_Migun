@@ -27,7 +27,7 @@ logs: ## Показать логи контейнеров
 
 # Применить миграции
 migrate: ## Применить миграции Django
-	python manage.py migrate
+	python3 manage.py migrate
 
 # Проверить код
 lint: ## Запустить линтер с авто-исправлениями

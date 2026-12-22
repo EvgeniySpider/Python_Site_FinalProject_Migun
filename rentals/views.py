@@ -3,9 +3,9 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import Http404, HttpRequest
+from django.http import Http404, HttpRequest, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views import View
@@ -256,36 +256,42 @@ class RentalRequestListView(LoginRequiredMixin, View):
                 return redirect("ad_incoming_requests")
 
 
-def get_review_deal_status(ad: Ad, user) -> str | None:
-    """Возвращает статус сделки для отзыва или None, если отзыв оставлять нельзя."""
-    base_qs = RentalRequest.objects.filter(ad=ad, renter=user)
-
-    # 1. Есть хотя бы одна оплаченная сделка -> «Сделка состоялась»
-    if base_qs.filter(
-        status=RentalRequest.Status.APPROVED,
-        transaction__status=Transaction.Status.SUCCESS,
-    ).exists():
-        return Review.DealStatus.COMPLETED
-
-    # 2. Иначе проверяем условия для «Сделка не состоялась»
-    cutoff = timezone.now() - timedelta(hours=24)
-    has_interaction = base_qs.filter(
-        Q(status__in=[RentalRequest.Status.REJECTED, RentalRequest.Status.CANCELLED])
-        | Q(
-            status=RentalRequest.Status.APPROVED,
-            transaction__status=Transaction.Status.FAILURE,
-        )
-        | Q(status=RentalRequest.Status.PENDING, created_at__lte=cutoff)
-    ).exists()
-
-    if has_interaction:
-        return Review.DealStatus.NOT_COMPLETED
-
-    return None
-
-
 class ReviewView(LoginRequiredMixin, View):
-    def get(self, request: HttpRequest, pk: int):
+    def get_review_deal_status(self, ad: Ad, user) -> str | None:
+        """Возвращает статус сделки для отзыва или None, если отзыв оставлять нельзя."""
+        base_qs = RentalRequest.objects.filter(ad=ad, renter=user)
+
+        # 1. Есть хотя бы одна оплаченная сделка -> «Сделка состоялась»
+        if base_qs.filter(
+            status=RentalRequest.Status.APPROVED,
+            transaction__status=Transaction.Status.SUCCESS,
+        ).exists():
+            return Review.DealStatus.COMPLETED
+
+        # 2. Иначе проверяем условия для «Сделка не состоялась»
+        cutoff = timezone.now() - timedelta(hours=24)
+        has_interaction = base_qs.filter(
+            Q(
+                status__in=[
+                    RentalRequest.Status.REJECTED,
+                    RentalRequest.Status.CANCELLED,
+                ]
+            )
+            | Q(
+                status=RentalRequest.Status.APPROVED,
+                transaction__status=Transaction.Status.FAILURE,
+            )
+            | Q(status=RentalRequest.Status.PENDING, created_at__lte=cutoff)
+        ).exists()
+
+        if has_interaction:
+            return Review.DealStatus.NOT_COMPLETED
+
+        return None
+
+    def _validate_review_access(
+        self, request: HttpRequest, pk: int
+    ) -> HttpResponseRedirect | tuple[Ad, str]:
         ad = get_object_or_404(Ad, pk=pk)
 
         if ad.author == request.user:
@@ -298,7 +304,7 @@ class ReviewView(LoginRequiredMixin, View):
             messages.warning(request, "Вы уже оставляли отзыв на это объявление.")
             return redirect(ad)
 
-        deal_status = get_review_deal_status(ad, request.user)
+        deal_status = self.get_review_deal_status(ad, request.user)
         if deal_status is None:
             messages.error(
                 request,
@@ -306,16 +312,49 @@ class ReviewView(LoginRequiredMixin, View):
             )
             return redirect(ad)
 
+        return (ad, deal_status)
+
+    def get(self, request: HttpRequest, pk: int):
+        result = self._validate_review_access(request, pk)
+        if isinstance(result, HttpResponseRedirect):
+            return result
+        ad, deal_status = result
+
         form = ReviewForm()
 
-        return render(request, "rentals/review.html", {"form": form})
+        context = {"form": form, "ad": ad, "deal_status": deal_status}
+
+        return render(request, "rentals/review.html", context)
 
     def post(self, request: HttpRequest, pk: int):
-        pass
 
-        # review = form.save(commit=False)
-        # review.ad = ad
-        # review.author = request.user
-        # review.deal_status = deal_status
-        # review.status = Review.Status.PENDING
-        # review.save()
+        result = self._validate_review_access(request, pk)
+        if isinstance(result, HttpResponseRedirect):
+            return result
+        ad, deal_status = result
+
+        form = ReviewForm(request.POST)
+        if not form.is_valid():
+            context = {"form": form, "ad": ad, "deal_status": deal_status}
+            messages.error(
+                request, "Пожалуйста, исправьте ошибки в форме и повторите попытку"
+            )
+            return render(request, "rentals/review.html", context)
+
+        review: Review = form.save(commit=False)
+        review.ad = ad
+        review.author = request.user
+        review.deal_status = deal_status
+        review.status = Review.Status.PENDING
+
+        try:
+            review.save()
+        except IntegrityError:
+            messages.warning(request, "Вы уже оставляли отзыв на это объявление.")
+            return redirect(ad)
+
+        messages.success(
+            request,
+            f"Спасибо! Ваш отзыв на «{ad.title}» отправлен на модерацию.",
+        )
+        return redirect(ad)
