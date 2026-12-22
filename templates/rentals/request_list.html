@@ -243,9 +243,22 @@
                                     Отправлена {{ req.created_at|date:"d.m.Y H:i" }}
                                 </small>
 
-                                <a href="{{ req.ad.get_absolute_url }}" class="btn btn-outline-dark btn-sm">
-                                    Открыть объявление
-                                </a>
+                                <div class="d-flex gap-2">
+                                    {% if req.status == "approved" and req.transaction and req.transaction.status == "pending" %}
+                                        <form method="post" action="{% url 'ad_incoming_request_action' req.pk %}" class="d-flex gap-2">
+                                            {% csrf_token %}
+                                            <button type="submit" name="decision" value="successful_payment" class="btn btn-success btn-sm">
+                                                Провести оплату ({{ req.transaction.amount }} ₽)
+                                            </button>
+                                            <button type="submit" name="decision" value="unsuccessful_payment" class="btn btn-outline-danger btn-sm">
+                                                Отменить оплату
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <a href="{{ req.ad.get_absolute_url }}" class="btn btn-outline-dark btn-sm">
+                                        Открыть объявление
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     </div>

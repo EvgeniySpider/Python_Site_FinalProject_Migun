@@ -149,49 +149,104 @@ class RentalRequestListView(LoginRequiredMixin, View):
             return redirect("ad_incoming_requests")
 
         lessor_answer = request.POST.get("decision")
-        if lessor_answer not in ("approve", "refuse"):
+        if lessor_answer not in {
+            "approve",
+            "refuse",
+            "successful_payment",
+            "unsuccessful_payment",
+        }:
             return redirect("ad_incoming_requests")
 
         with transaction.atomic():
-            try:
-                rental_object = (
-                    RentalRequest.objects.select_related("ad", "renter")
-                    .select_for_update(of=("self",))
-                    .get(pk=pk, ad__author=request.user)
-                )
-            except RentalRequest.DoesNotExist as exc:
-                raise Http404("Заявка на аренду не найдена.") from exc
+            if lessor_answer in {"successful_payment", "unsuccessful_payment"}:
+                try:
+                    tx = (
+                        Transaction.objects.select_related(
+                            "rental_request", "rental_request__ad"
+                        )
+                        .select_for_update(of=("self",))
+                        .get(
+                            rental_request_id=pk,
+                            rental_request__renter=request.user,
+                        )
+                    )
+                except Transaction.DoesNotExist as exc:
+                    raise Http404("Транзакция для оплаты не найдена.") from exc
 
-            if rental_object.status != RentalRequest.Status.PENDING:
-                messages.error(
-                    request,
-                    f"Заявка на аренду уже находится в статусе «{rental_object.get_status_display()}».",
-                )
+                rental_object = tx.rental_request
+                if (
+                    rental_object.status != RentalRequest.Status.APPROVED
+                    or tx.status != Transaction.Status.PENDING
+                ):
+                    messages.error(
+                        request,
+                        (
+                            f"Операция невозможна: заявка в статусе "
+                            f"«{rental_object.get_status_display()}», "
+                            f"транзакция — «{tx.get_status_display()}»."
+                        ),
+                    )
+                    return redirect("ad_incoming_requests")
+
+                if lessor_answer == "unsuccessful_payment":
+                    tx.status = Transaction.Status.FAILURE
+                    tx.save(update_fields=["status"])
+                    rental_object.status = RentalRequest.Status.CANCELLED
+                    rental_object.save(update_fields=["status", "updated_at"])
+                    messages.warning(
+                        request,
+                        f"Вы отменили оплату аренды «{rental_object.ad.title}». Заявка отменена.",
+                    )
+                else:
+                    tx.status = Transaction.Status.SUCCESS
+                    tx.save(update_fields=["status"])
+                    messages.success(
+                        request,
+                        f"Оплата аренды «{rental_object.ad.title}» на сумму {tx.amount} ₽ прошла успешно!",
+                    )
+
                 return redirect("ad_incoming_requests")
 
-            if lessor_answer == "refuse":
-                rental_object.status = RentalRequest.Status.REJECTED
-                rental_object.save(update_fields=["status", "updated_at"])
-                messages.warning(
-                    request,
-                    (
-                        f"Вы отказали в аренде «{rental_object.ad.title}» "
-                        f"({rental_object.start_date:%d.%m.%Y}–{rental_object.end_date:%d.%m.%Y}, "
-                        f"{rental_object.quantity} шт.)."
-                    ),
-                )
-            else:
-                rental_object.status = RentalRequest.Status.APPROVED
-                rental_object.save(update_fields=["status", "updated_at"])
-                Transaction.objects.create(
-                    rental_request=rental_object,
-                    amount=rental_object.total_price,
-                    rental_days=rental_object.rental_days,
-                    status=Transaction.Status.PENDING,
-                )
-                messages.success(
-                    request,
-                    f"Заявка на «{rental_object.ad.title}» одобрена! Ожидается оплата {rental_object.total_price} ₽.",
-                )
+            elif lessor_answer in {"approve", "refuse"}:
+                try:
+                    rental_object = (
+                        RentalRequest.objects.select_related("ad", "renter")
+                        .select_for_update(of=("self",))
+                        .get(pk=pk, ad__author=request.user)
+                    )
+                except RentalRequest.DoesNotExist as exc:
+                    raise Http404("Заявка на аренду не найдена.") from exc
 
-        return redirect("ad_incoming_requests")
+                if rental_object.status != RentalRequest.Status.PENDING:
+                    messages.error(
+                        request,
+                        f"Заявка на аренду уже находится в статусе «{rental_object.get_status_display()}».",
+                    )
+                    return redirect("ad_incoming_requests")
+
+                if lessor_answer == "refuse":
+                    rental_object.status = RentalRequest.Status.REJECTED
+                    rental_object.save(update_fields=["status", "updated_at"])
+                    messages.warning(
+                        request,
+                        (
+                            f"Вы отказали в аренде «{rental_object.ad.title}» "
+                            f"({rental_object.start_date:%d.%m.%Y}–{rental_object.end_date:%d.%m.%Y}, "
+                            f"{rental_object.quantity} шт.)."
+                        ),
+                    )
+                else:
+                    rental_object.status = RentalRequest.Status.APPROVED
+                    rental_object.save(update_fields=["status", "updated_at"])
+                    Transaction.objects.create(
+                        rental_request=rental_object,
+                        amount=rental_object.total_price,
+                        rental_days=rental_object.rental_days,
+                        status=Transaction.Status.PENDING,
+                    )
+                    messages.success(
+                        request,
+                        f"Заявка на «{rental_object.ad.title}» одобрена! Ожидается оплата {rental_object.total_price} ₽.",
+                    )
+
+                return redirect("ad_incoming_requests")
