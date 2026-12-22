@@ -4,7 +4,7 @@ from django.utils import timezone
 from ads.models import Ad
 from core.mixins import BootstrapFormMixin
 
-from .models import RentalRequest
+from .models import RentalRequest, Review
 
 
 class RentalRequestForm(BootstrapFormMixin, forms.ModelForm):
@@ -62,3 +62,9 @@ class RentalRequestForm(BootstrapFormMixin, forms.ModelForm):
                     f"Вещь доступна только по {self.ad.available_to:%d.%m.%Y}.",
                 )
         return cleaned_data
+
+
+class ReviewForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Review
+        fields = ("review_title", "review_text", "rating")

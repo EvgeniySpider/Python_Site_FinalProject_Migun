@@ -1,15 +1,19 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404, HttpRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views import View
 
 from ads.models import Ad
 
-from .forms import RentalRequestForm
-from .models import RentalRequest, Transaction
+from .forms import RentalRequestForm, ReviewForm
+from .models import RentalRequest, Review, Transaction
 
 
 class ModerationView(View):
@@ -250,3 +254,68 @@ class RentalRequestListView(LoginRequiredMixin, View):
                     )
 
                 return redirect("ad_incoming_requests")
+
+
+def get_review_deal_status(ad: Ad, user) -> str | None:
+    """Возвращает статус сделки для отзыва или None, если отзыв оставлять нельзя."""
+    base_qs = RentalRequest.objects.filter(ad=ad, renter=user)
+
+    # 1. Есть хотя бы одна оплаченная сделка -> «Сделка состоялась»
+    if base_qs.filter(
+        status=RentalRequest.Status.APPROVED,
+        transaction__status=Transaction.Status.SUCCESS,
+    ).exists():
+        return Review.DealStatus.COMPLETED
+
+    # 2. Иначе проверяем условия для «Сделка не состоялась»
+    cutoff = timezone.now() - timedelta(hours=24)
+    has_interaction = base_qs.filter(
+        Q(status__in=[RentalRequest.Status.REJECTED, RentalRequest.Status.CANCELLED])
+        | Q(
+            status=RentalRequest.Status.APPROVED,
+            transaction__status=Transaction.Status.FAILURE,
+        )
+        | Q(status=RentalRequest.Status.PENDING, created_at__lte=cutoff)
+    ).exists()
+
+    if has_interaction:
+        return Review.DealStatus.NOT_COMPLETED
+
+    return None
+
+
+class ReviewView(LoginRequiredMixin, View):
+    def get(self, request: HttpRequest, pk: int):
+        ad = get_object_or_404(Ad, pk=pk)
+
+        if ad.author == request.user:
+            messages.warning(
+                request, "Нельзя оставить отзыв на собственное объявление."
+            )
+            return redirect(ad)
+
+        if Review.objects.filter(ad=ad, author=request.user).exists():
+            messages.warning(request, "Вы уже оставляли отзыв на это объявление.")
+            return redirect(ad)
+
+        deal_status = get_review_deal_status(ad, request.user)
+        if deal_status is None:
+            messages.error(
+                request,
+                "Отзыв можно оставить после оплаты сделки, отказа владельца или спустя 24 часа ожидания.",
+            )
+            return redirect(ad)
+
+        form = ReviewForm()
+
+        return render(request, "rentals/review.html", {"form": form})
+
+    def post(self, request: HttpRequest, pk: int):
+        pass
+
+        # review = form.save(commit=False)
+        # review.ad = ad
+        # review.author = request.user
+        # review.deal_status = deal_status
+        # review.status = Review.Status.PENDING
+        # review.save()
