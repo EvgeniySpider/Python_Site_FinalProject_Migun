@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import ProtectedError, Q
+from django.db.models import Prefetch, ProtectedError, Q
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.views.generic import DetailView
 
 from ads.models import Ad
+from rentals.models import Review
 
 from .forms import AdSearchForm, CreateRentalModelForm, EditAdForm
 
@@ -50,10 +51,26 @@ class AdDetailView(DetailView):
     context_object_name = "ad_object"
 
     def get_queryset(self):
-        qs = Ad.objects.select_related("author", "category").prefetch_related(
-            "reviews__author"
-        )
         user = self.request.user
+
+        # 1. Фильтр отзывов: одобренные видят все, свои — автор, все — модератор
+        if user.is_authenticated:
+            if user.is_moderator:
+                reviews_qs = Review.objects.all()
+            else:
+                reviews_qs = Review.objects.filter(
+                    Q(status=Review.Status.APPROVED) | Q(author=user)
+                )
+        else:
+            reviews_qs = Review.objects.filter(status=Review.Status.APPROVED)
+
+        reviews_qs = reviews_qs.select_related("author")
+
+        # 2. Основной запрос объявлений + прикрепление отфильтрованных отзывов
+        qs = Ad.objects.select_related("author", "category").prefetch_related(
+            Prefetch("reviews", queryset=reviews_qs, to_attr="visible_reviews")
+        )
+
         if user.is_authenticated:
             if user.is_moderator:
                 return qs

@@ -121,23 +121,49 @@
 <div class="card shadow-sm border-0">
     <div class="card-body p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h5 fw-bold mb-0">Отзывы ({{ ad_object.reviews.count }})</h2>
+            <h2 class="h5 fw-bold mb-0">Отзывы ({{ ad_object.visible_reviews|length }})</h2>
             {% if user.is_authenticated and ad_object.author != user %}
-                <a href="#" class="btn btn-outline-dark btn-sm">Оставить отзыв</a>
+                <a href="{% url 'leave_review' ad_object.pk %}" class="btn btn-outline-dark btn-sm">
+                    Оставить отзыв
+                </a>
             {% endif %}
         </div>
 
-        {% for review in ad_object.reviews.all %}
+        {% for review in ad_object.visible_reviews %}
             <div class="border-top pt-3 mt-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <strong>{{ review.author.username }}</strong>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <strong>{{ review.author.username }}</strong>
+
+                        {% if review.deal_status == "completed" %}
+                            <span class="badge bg-success-subtle text-success">Сделка состоялась</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary">Сделка не состоялась</span>
+                        {% endif %}
+
+                        {% if review.status == "pending" %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis">На модерации</span>
+                        {% elif review.status == "rejected" %}
+                            <span class="badge bg-danger-subtle text-danger">Отклонён модератором</span>
+                        {% endif %}
+                    </div>
+
                     <span class="small text-muted">{{ review.created_at|date:"d.m.Y" }}</span>
                 </div>
+
                 <div class="mb-1">{{ review.get_rating_display }}</div>
+
                 {% if review.review_title %}
                     <div class="fw-semibold">{{ review.review_title }}</div>
                 {% endif %}
+
                 <p class="mb-0 text-muted">{{ review.review_text|linebreaksbr }}</p>
+
+                {% if review.status == "rejected" and review.moderation_comment %}
+                    <div class="alert alert-danger py-2 px-3 small mt-2 mb-0">
+                        <strong>Причина отклонения:</strong> {{ review.moderation_comment }}
+                    </div>
+                {% endif %}
             </div>
         {% empty %}
             <p class="text-muted mb-0">Отзывов пока нет.</p>
