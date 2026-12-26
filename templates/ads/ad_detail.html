@@ -147,12 +147,6 @@
                             <span class="badge bg-danger-subtle text-danger">Отклонён модератором</span>
                         {% endif %}
                     </div>
-                    <div>
-                        {% if review.author == user %}
-                            <a href="{% url 'review_update_or_delete' review.pk %}?action=edit">Редактировать</a>
-                            <a href="{% url 'review_update_or_delete' review.pk %}?action=delete">Удалить отзыв</a>
-                        {% endif %}
-                    </div>
 
                     <span class="small text-muted">{{ review.created_at|date:"d.m.Y" }}</span>
                 </div>
@@ -168,6 +162,17 @@
                 {% if review.status == "rejected" and review.moderation_comment %}
                     <div class="alert alert-danger py-2 px-3 small mt-2 mb-0">
                         <strong>Причина отклонения:</strong> {{ review.moderation_comment }}
+                    </div>
+                {% endif %}
+
+                {% if user.is_authenticated and review.author_id == user.id %}
+                    <div class="d-flex gap-2 mt-2">
+                        <a href="{% url 'review_manage' review.pk %}?action=edit" class="btn btn-outline-secondary btn-sm">
+                            Редактировать
+                        </a>
+                        <a href="{% url 'review_manage' review.pk %}?action=delete" class="btn btn-outline-danger btn-sm">
+                            Удалить отзыв
+                        </a>
                     </div>
                 {% endif %}
             </div>

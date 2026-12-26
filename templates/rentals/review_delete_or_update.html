@@ -1,46 +1,107 @@
 {% extends "base.html" %}
 
-{% block title %}Модерация объявлений — DressRent{% endblock %}
+{% block title %}
+    {% if is_delete %}Удаление отзыва{% else %}Редактирование отзыва{% endif %} — DressRent
+{% endblock %}
 
 {% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                {% if is_delete %}
+                    <h1 class="h4 fw-bold mb-3">Удалить отзыв?</h1>
+                    <p class="text-muted small mb-3">
+                        Объявление: <strong>{{ review_object.ad.title }}</strong> ·
+                        Текущий статус: <span class="badge bg-secondary">{{ review_object.get_status_display }}</span>
+                    </p>
 
-{% if is_delete %}
-    <h3><strong>Вы уверены что хотите удалить объявление?</strong></h3>
-    <form action="{% url 'review_update_or_delete' review_object.pk %}" method='post'>
-        <button type="submit" name="decision" value="approve_del" class="btn btn-success">
-            Подтвердить удаление
-        </button>
+                    <div class="bg-light rounded p-3 mb-4">
+                        <div class="mb-1">{{ review_object.get_rating_display }}</div>
+                        {% if review_object.review_title %}
+                            <div class="fw-semibold">{{ review_object.review_title }}</div>
+                        {% endif %}
+                        <p class="mb-0 text-muted">{{ review_object.review_text|linebreaksbr }}</p>
+                    </div>
 
-        <button type="submit" name="decision" value="reject_del" class="btn btn-success">
-            Отменить удаление
-        </button>
-    </form>
+                    <p class="mb-4">Вы уверены, что хотите безвозвратно удалить этот отзыв?</p>
 
-{% else %}
-    <h3><strong>Отредактируйте поля в отзыве которые хотите изменить</strong></h3>
-    <form action="{% url 'review_update_or_delete' review_object.pk %}" method='post'>
-        {{ form.as_p }}
-        {% csrf_token %}
+                    <form method="post" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <button type="submit" name="decision" value="approve_del" class="btn btn-danger px-4">
+                            Да, удалить
+                        </button>
+                        <a href="{{ review_object.ad.get_absolute_url }}" class="btn btn-outline-secondary px-4">
+                            Нет, отмена
+                        </a>
+                    </form>
 
-        <button type="submit" name="decision" value="approve_upd" class="btn btn-success">
-            Подтвердить
-        </button>
+                {% else %}
+                    <h1 class="h4 fw-bold mb-2">Редактировать отзыв</h1>
+                    <p class="text-muted small mb-3">
+                        К объявлению: <strong>{{ review_object.ad.title }}</strong>.
+                        После изменения отзыв снова отправится на модерацию.
+                    </p>
 
-        <button type="submit" name="decision" value="reject_upd" class="btn btn-success">
-            Отменить изменение
-        </button>
-    </form>
+                    {% if review_object.status == "rejected" and review_object.moderation_comment %}
+                        <div class="alert alert-danger py-2 px-3 small mb-3">
+                            <strong>Причина прошлого отклонения:</strong> {{ review_object.moderation_comment }}
+                        </div>
+                    {% endif %}
 
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">
+                            {% for error in form.non_field_errors %}
+                                <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
 
-{% endif %}
+                    <form method="post" novalidate>
+                        {% csrf_token %}
 
+                        <div class="mb-3">
+                            <label for="{{ form.rating.id_for_label }}" class="form-label fw-semibold">
+                                {{ form.rating.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.rating }}
+                            {% if form.rating.errors %}
+                                <div class="text-danger small mt-1">{{ form.rating.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
 
+                        <div class="mb-3">
+                            <label for="{{ form.review_title.id_for_label }}" class="form-label fw-semibold">
+                                {{ form.review_title.label }}
+                            </label>
+                            {{ form.review_title }}
+                            {% if form.review_title.errors %}
+                                <div class="text-danger small mt-1">{{ form.review_title.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
 
+                        <div class="mb-3">
+                            <label for="{{ form.review_text.id_for_label }}" class="form-label fw-semibold">
+                                {{ form.review_text.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.review_text }}
+                            {% if form.review_text.errors %}
+                                <div class="text-danger small mt-1">{{ form.review_text.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
 
-
-
-
-
-
-
-{% endblock content%}
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" name="decision" value="approve_upd" class="btn btn-dark px-4">
+                                Сохранить изменения
+                            </button>
+                            <a href="{{ review_object.ad.get_absolute_url }}" class="btn btn-outline-secondary">
+                                Отмена
+                            </a>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

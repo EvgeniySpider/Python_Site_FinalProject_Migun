@@ -401,52 +401,64 @@ class ReviewView(LoginRequiredMixin, View):
 
 
 class DeleteUpdateReviewView(LoginRequiredMixin, View):
-
     def get(self, request: HttpRequest, pk: int):
         review_object = get_object_or_404(
-            Review.objects.select_related('ad', 'author'), pk=pk, author=request.user
+            Review.objects.select_related("ad__category"),
+            pk=pk,
+            author=request.user,
         )
-        action = request.GET.get('action')
+        action = request.GET.get("action")
 
-        if action not in {'edit', 'delete'}:
+        if action not in {"edit", "delete"}:
             return redirect(review_object.ad)
 
-        context = {'review_object': review_object}
+        context = {"review_object": review_object}
+        if action == "delete":
+            context["is_delete"] = True
+        else:
+            context["form"] = ReviewForm(instance=review_object)
 
-        if action == 'delete':
-            context.update({'is_delete': True})
-            return render(request, 'rentals/review_delete_or_update.html', context)
-
-        elif action == 'edit':
-            context.update({'form': ReviewForm(instance=review_object)})
-            return render(request, 'rentals/review_delete_or_update.html', context)
-
+        return render(request, "rentals/review_delete_or_update.html", context)
 
     def post(self, request: HttpRequest, pk: int):
         review_object = get_object_or_404(
-            Review.objects.select_related('ad', 'author'), pk=pk, author=request.user
+            Review.objects.select_related("ad__category"),
+            pk=pk,
+            author=request.user,
         )
-        action = request.GET.get('decision')
+        ad = review_object.ad
+        action = request.POST.get("decision")
 
-        if action not in {'approve_del', 'reject_del', 'approve_upd', 'reject_upd'}:
-            return redirect(review_object.ad)
+        if action not in {"approve_del", "approve_upd"}:
+            return redirect(ad)
 
-        if action in {'approve_del', 'reject_del'}:
-            if action == 'reject_del':
-                messages.warning(request, 'Вы отказались от удаления вашего отзыва')
-                return redirect(review_object.ad)
-            else:
-                review_object.delete()
-        elif action in {'approve_upd', 'reject_upd'}:
-            if action == 'reject_upd':
-                messages.warning(request, 'Вы отказались от изменения вашего отзыва')
-                return redirect(review_object.ad)
-            else:
-                form = ReviewForm(request.POST, instance=review_object)
-                request.GET.appendlist
+        if action == "approve_del":
+            review_object.delete()
+            messages.success(request, "Вы успешно удалили ваш отзыв.")
+
+        elif action == "approve_upd":
+            form = ReviewForm(request.POST, instance=review_object)
             if not form.is_valid():
                 messages.error(
-                    request, "Пожалуйста, исправьте ошибки в форме и повторите попытку"
+                    request,
+                    "Пожалуйста, исправьте ошибки в форме и повторите попытку.",
                 )
-                context = {'review_object': review_object, "form": form}
-                return render(request, "review_delete_or_update.html", context)
+                return render(
+                    request,
+                    "rentals/review_delete_or_update.html",
+                    {"review_object": review_object, "form": form},
+                )
+
+            if form.has_changed():
+                changed_review: Review = form.save(commit=False)
+                changed_review.status = Review.Status.PENDING
+                changed_review.moderation_comment = ""
+                changed_review.save()
+                messages.success(
+                    request,
+                    "Отзыв обновлён и отправлен на повторную модерацию.",
+                )
+            else:
+                messages.info(request, "Отзыв остался прежним.")
+
+        return redirect(ad)
