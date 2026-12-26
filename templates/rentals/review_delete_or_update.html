@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Модерация объявлений — DressRent{% endblock %}
+
+{% block content %}
+
+{% if is_delete %}
+    <h3><strong>Вы уверены что хотите удалить объявление?</strong></h3>
+    <form action="{% url 'review_update_or_delete' review_object.pk %}" method='post'>
+        <button type="submit" name="decision" value="approve_del" class="btn btn-success">
+            Подтвердить удаление
+        </button>
+
+        <button type="submit" name="decision" value="reject_del" class="btn btn-success">
+            Отменить удаление
+        </button>
+    </form>
+
+{% else %}
+    <h3><strong>Отредактируйте поля в отзыве которые хотите изменить</strong></h3>
+    <form action="{% url 'review_update_or_delete' review_object.pk %}" method='post'>
+        {{ form.as_p }}
+        {% csrf_token %}
+
+        <button type="submit" name="decision" value="approve_upd" class="btn btn-success">
+            Подтвердить
+        </button>
+
+        <button type="submit" name="decision" value="reject_upd" class="btn btn-success">
+            Отменить изменение
+        </button>
+    </form>
+
+
+{% endif %}
+
+
+
+
+
+
+
+
+
+
+{% endblock content%}

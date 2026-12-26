@@ -147,6 +147,12 @@
                             <span class="badge bg-danger-subtle text-danger">Отклонён модератором</span>
                         {% endif %}
                     </div>
+                    <div>
+                        {% if review.author == user %}
+                            <a href="{% url 'review_update_or_delete' review.pk %}?action=edit">Редактировать</a>
+                            <a href="{% url 'review_update_or_delete' review.pk %}?action=delete">Удалить отзыв</a>
+                        {% endif %}
+                    </div>
 
                     <span class="small text-muted">{{ review.created_at|date:"d.m.Y" }}</span>
                 </div>

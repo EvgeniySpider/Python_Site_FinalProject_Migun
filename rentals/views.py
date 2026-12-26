@@ -398,3 +398,55 @@ class ReviewView(LoginRequiredMixin, View):
             f"Спасибо! Ваш отзыв на «{ad.title}» отправлен на модерацию.",
         )
         return redirect(ad)
+
+
+class DeleteUpdateReviewView(LoginRequiredMixin, View):
+
+    def get(self, request: HttpRequest, pk: int):
+        review_object = get_object_or_404(
+            Review.objects.select_related('ad', 'author'), pk=pk, author=request.user
+        )
+        action = request.GET.get('action')
+
+        if action not in {'edit', 'delete'}:
+            return redirect(review_object.ad)
+
+        context = {'review_object': review_object}
+
+        if action == 'delete':
+            context.update({'is_delete': True})
+            return render(request, 'rentals/review_delete_or_update.html', context)
+
+        elif action == 'edit':
+            context.update({'form': ReviewForm(instance=review_object)})
+            return render(request, 'rentals/review_delete_or_update.html', context)
+
+
+    def post(self, request: HttpRequest, pk: int):
+        review_object = get_object_or_404(
+            Review.objects.select_related('ad', 'author'), pk=pk, author=request.user
+        )
+        action = request.GET.get('decision')
+
+        if action not in {'approve_del', 'reject_del', 'approve_upd', 'reject_upd'}:
+            return redirect(review_object.ad)
+
+        if action in {'approve_del', 'reject_del'}:
+            if action == 'reject_del':
+                messages.warning(request, 'Вы отказались от удаления вашего отзыва')
+                return redirect(review_object.ad)
+            else:
+                review_object.delete()
+        elif action in {'approve_upd', 'reject_upd'}:
+            if action == 'reject_upd':
+                messages.warning(request, 'Вы отказались от изменения вашего отзыва')
+                return redirect(review_object.ad)
+            else:
+                form = ReviewForm(request.POST, instance=review_object)
+                request.GET.appendlist
+            if not form.is_valid():
+                messages.error(
+                    request, "Пожалуйста, исправьте ошибки в форме и повторите попытку"
+                )
+                context = {'review_object': review_object, "form": form}
+                return render(request, "review_delete_or_update.html", context)
