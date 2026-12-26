@@ -5,13 +5,15 @@
 {% block content %}
 <div class="p-4 mb-4 bg-white rounded-3 shadow-sm border d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
-        <h1 class="h2 fw-bold mb-1">Модерация объявлений</h1>
+        <h1 class="h2 fw-bold mb-1">Модерация объявлений и отзывов</h1>
         <p class="text-muted mb-0">Очередь объявлений, ожидающих проверки</p>
     </div>
-    <span class="badge bg-warning text-dark fs-6">На проверке: {{ ads|length }}</span>
+    <span class="badge bg-warning text-dark fs-6">Объявлений требущих проверки: {{ ads|length }}</span>
+    <span class="badge bg-warning text-dark fs-6">Отзывов требущих проверки: {{ reviews|length }}</span>
 </div>
 
 <div class="d-flex flex-column gap-4">
+    <h2 class="h4 fw-bold mt-4 mb-0">Объявления на проверку</h2>
     {% for ad in ads %}
         <div class="card shadow-sm border-0 overflow-hidden">
             <div class="row g-0">
@@ -58,17 +60,17 @@
                             {% csrf_token %}
                             <div class="mb-2">
                                 <textarea
-                                    name="comment"
+                                    name="comment_ad"
                                     rows="2"
                                     class="form-control"
                                     placeholder="Причина отказа (обязательно при отклонении объявления)..."
                                 ></textarea>
                             </div>
                             <div class="d-flex flex-wrap gap-2">
-                                <button type="submit" name="action" value="approve" class="btn btn-success">
+                                <button type="submit" name="action" value="approve_ad" class="btn btn-success">
                                     Одобрить
                                 </button>
-                                <button type="submit" name="action" value="reject" class="btn btn-danger">
+                                <button type="submit" name="action" value="reject_ad" class="btn btn-danger">
                                     Отклонить
                                 </button>
                                 <a href="{{ ad.get_absolute_url }}" class="btn btn-outline-secondary ms-auto" target="_blank">
@@ -86,5 +88,71 @@
             <p class="text-muted mb-0">Все объявления уже проверены.</p>
         </div>
     {% endfor %}
+
+    <h2 class="h4 fw-bold mt-4 mb-0">Отзывы на проверку</h2>
+    {% for review in reviews %}
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <div>
+                        <div class="d-flex flex-wrap gap-2 mb-1">
+                            {% if review.deal_status == "completed" %}
+                                <span class="badge bg-success-subtle text-success">
+                                    {{ review.get_deal_status_display }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary">
+                                    {{ review.get_deal_status_display }}
+                                </span>
+                            {% endif %}
+                            <span>{{ review.get_rating_display }}</span>
+                        </div>
+                        <h3 class="h5 fw-bold mb-0">
+                            {{ review.review_title|default:"Отзыв без заголовка" }}
+                        </h3>
+                    </div>
+
+                    <a href="{{ review.ad.get_absolute_url }}" class="btn btn-outline-secondary btn-sm" target="_blank">
+                        Открыть объявление
+                    </a>
+                </div>
+
+                <p class="text-muted small mb-2">
+                    <strong>Автор отзыва:</strong> {{ review.author.username }} ·
+                    <strong>Товар:</strong> {{ review.ad.title }} ·
+                    <strong>Дата:</strong> {{ review.created_at|date:"d.m.Y H:i" }}
+                </p>
+
+                <p class="card-text mb-3">{{ review.review_text|linebreaksbr }}</p>
+
+                <form method="post" action="{% url 'ad_moderate_action' review.pk %}">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <textarea
+                            name="comment_review"
+                            rows="2"
+                            class="form-control"
+                            placeholder="Причина отказа (обязательно при отклонении отзыва)..."
+                        ></textarea>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" name="action" value="approve_review" class="btn btn-success">
+                            Одобрить
+                        </button>
+                        <button type="submit" name="action" value="reject_review" class="btn btn-danger">
+                            Отклонить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% empty %}
+        <div class="bg-white rounded-3 shadow-sm p-5 text-center">
+            <h3 class="h5 mb-2">Отзывов на проверку нет</h3>
+            <p class="text-muted mb-0">Все отзывы уже проверены.</p>
+        </div>
+    {% endfor %}
+    
+
 </div>
 {% endblock %}

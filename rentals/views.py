@@ -33,34 +33,74 @@ class ModerationView(View):
             .select_related("author", "category")
             .order_by("created_at")
         )
-        return render(request, "rentals/moderate.html", {"ads": ads})
+
+        reviews = (
+            Review.objects.filter(status=Review.Status.PENDING)
+            .select_related("ad__category", "ad__author")
+            .order_by("created_at")
+        )
+
+        return render(
+            request, "rentals/moderate.html", {"ads": ads, "reviews": reviews}
+        )
 
     def post(self, request: HttpRequest, pk: int | None = None):
         if pk is None:
             return redirect("ad_moderate")
-
-        ad = get_object_or_404(Ad, pk=pk, status=Ad.Status.PENDING)
         action = request.POST.get("action")
 
-        if action == "approve":
-            ad.status = Ad.Status.APPROVED
-            ad.moderation_comment = ""
-            ad.save(update_fields=["status", "moderation_comment", "updated_at"])
-            messages.success(
-                request, f"Объявление «{ad.title}» одобрено и опубликовано."
-            )
-        elif action == "reject":
-            comment = request.POST.get("comment", "").strip()
-            if not comment:
-                messages.warning(
-                    request, "Необходимо указать причину отказа при отклонении."
-                )
-                return redirect("ad_moderate")
+        ##### Проверка объявлений #####
+        if action in {"approve_ad", "reject_ad"}:
+            ad = get_object_or_404(Ad, pk=pk, status=Ad.Status.PENDING)
 
-            ad.status = Ad.Status.REJECTED
-            ad.moderation_comment = comment
+            if action == "approve_ad":
+                ad.status = Ad.Status.APPROVED
+                ad.moderation_comment = ""
+                messages.success(
+                    request, f"Объявление «{ad.title}» одобрено и опубликовано."
+                )
+            elif action == "reject_ad":
+                comment = request.POST.get("comment_ad", "").strip()
+                if not comment:
+                    messages.warning(
+                        request, "Необходимо указать причину отказа при отклонении."
+                    )
+                    return redirect("ad_moderate")
+
+                ad.status = Ad.Status.REJECTED
+                ad.moderation_comment = comment
+                messages.warning(request, f"Объявление «{ad.title}» отклонено.")
+
             ad.save(update_fields=["status", "moderation_comment", "updated_at"])
-            messages.warning(request, f"Объявление «{ad.title}» отклонено.")
+
+        elif action in {"approve_review", "reject_review"}:
+            review = get_object_or_404(Review, pk=pk, status=Review.Status.PENDING)
+            review_label = (
+                f"«{review.review_title}»"
+                if review.review_title
+                else f"#{review.pk} к «{review.ad.title}»"
+            )
+
+            if action == "approve_review":
+                review.status = Review.Status.APPROVED
+                review.moderation_comment = ""
+                messages.success(
+                    request, f"Отзыв {review_label} одобрен и опубликован."
+                )
+
+            elif action == "reject_review":
+                comment = request.POST.get("comment_review", "").strip()
+                if not comment:
+                    messages.warning(
+                        request, "Необходимо указать причину отказа при отклонении."
+                    )
+                    return redirect("ad_moderate")
+
+                review.status = Review.Status.REJECTED
+                review.moderation_comment = comment
+                messages.warning(request, f"Отзыв {review_label} отклонён.")
+
+            review.save(update_fields=["status", "moderation_comment"])
 
         return redirect("ad_moderate")
 

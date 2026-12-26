@@ -2,7 +2,7 @@ from django.http import HttpRequest
 
 from ads.models import Ad
 
-from .models import RentalRequest
+from .models import RentalRequest, Review
 
 
 def notifications_counts(request: HttpRequest):
@@ -19,6 +19,9 @@ def notifications_counts(request: HttpRequest):
         pending_moderation_count = Ad.objects.filter(
             status=Ad.Status.PENDING,
             is_active=True,
+        ).count()
+        pending_moderation_count += Review.objects.filter(
+            status=Review.Status.PENDING
         ).count()
 
     return {
