@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from django.contrib import messages
@@ -14,6 +15,8 @@ from ads.models import Ad
 
 from .forms import RentalRequestForm, ReviewForm
 from .models import RentalRequest, Review, Transaction
+
+logger = logging.getLogger(__name__)
 
 
 class ModerationView(View):
@@ -49,7 +52,6 @@ class ModerationView(View):
             return redirect("ad_moderate")
         action = request.POST.get("action")
 
-        ##### Проверка объявлений #####
         if action in {"approve_ad", "reject_ad"}:
             ad = get_object_or_404(Ad, pk=pk, status=Ad.Status.PENDING)
 
@@ -58,6 +60,12 @@ class ModerationView(View):
                 ad.moderation_comment = ""
                 messages.success(
                     request, f"Объявление «{ad.title}» одобрено и опубликовано."
+                )
+                logger.info(
+                    "Модератор %s: action=%s для объекта #%s",
+                    request.user.username,
+                    action,
+                    pk,
                 )
             elif action == "reject_ad":
                 comment = request.POST.get("comment_ad", "").strip()
@@ -70,6 +78,12 @@ class ModerationView(View):
                 ad.status = Ad.Status.REJECTED
                 ad.moderation_comment = comment
                 messages.warning(request, f"Объявление «{ad.title}» отклонено.")
+                logger.info(
+                    "Модератор %s: action=%s для объекта #%s",
+                    request.user.username,
+                    action,
+                    pk,
+                )
 
             ad.save(update_fields=["status", "moderation_comment", "updated_at"])
 
@@ -87,6 +101,12 @@ class ModerationView(View):
                 messages.success(
                     request, f"Отзыв {review_label} одобрен и опубликован."
                 )
+                logger.info(
+                    "Модератор %s: action=%s для объекта #%s",
+                    request.user.username,
+                    action,
+                    pk,
+                )
 
             elif action == "reject_review":
                 comment = request.POST.get("comment_review", "").strip()
@@ -99,6 +119,12 @@ class ModerationView(View):
                 review.status = Review.Status.REJECTED
                 review.moderation_comment = comment
                 messages.warning(request, f"Отзыв {review_label} отклонён.")
+                logger.info(
+                    "Модератор %s: action=%s для объекта #%s",
+                    request.user.username,
+                    action,
+                    pk,
+                )
 
             review.save(update_fields=["status", "moderation_comment"])
 
@@ -145,6 +171,12 @@ class RentalRequestView(LoginRequiredMixin, View):
         rental_request.save()
         messages.success(
             request, f'Заявка о бронировании "{ad.title}" успешно отправлена'
+        )
+        logger.info(
+            "Заявка #%s на объявление #%s создана пользователем %s",
+            rental_request.pk,
+            ad.pk,
+            request.user.username,
         )
 
         return redirect("home")
@@ -241,12 +273,24 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         request,
                         f"Вы отменили оплату аренды «{rental_object.ad.title}». Заявка отменена.",
                     )
+                    logger.info(
+                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        request.user.username,
+                        lessor_answer,
+                        pk,
+                    )
                 else:
                     tx.status = Transaction.Status.SUCCESS
                     tx.save(update_fields=["status"])
                     messages.success(
                         request,
                         f"Оплата аренды «{rental_object.ad.title}» на сумму {tx.amount} ₽ прошла успешно!",
+                    )
+                    logger.info(
+                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        request.user.username,
+                        lessor_answer,
+                        pk,
                     )
 
                 return redirect("ad_incoming_requests")
@@ -279,6 +323,12 @@ class RentalRequestListView(LoginRequiredMixin, View):
                             f"{rental_object.quantity} шт.)."
                         ),
                     )
+                    logger.info(
+                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        request.user.username,
+                        lessor_answer,
+                        pk,
+                    )
                 else:
                     rental_object.status = RentalRequest.Status.APPROVED
                     rental_object.save(update_fields=["status", "updated_at"])
@@ -291,6 +341,12 @@ class RentalRequestListView(LoginRequiredMixin, View):
                     messages.success(
                         request,
                         f"Заявка на «{rental_object.ad.title}» одобрена! Ожидается оплата {rental_object.total_price} ₽.",
+                    )
+                    logger.info(
+                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        request.user.username,
+                        lessor_answer,
+                        pk,
                     )
 
                 return redirect("ad_incoming_requests")
@@ -391,11 +447,23 @@ class ReviewView(LoginRequiredMixin, View):
             review.save()
         except IntegrityError:
             messages.warning(request, "Вы уже оставляли отзыв на это объявление.")
+            logger.warning(
+                "Пользователь %s оставил отзыв #%s к объявлению #%s",
+                request.user.username,
+                review.pk,
+                ad.pk,
+            )
             return redirect(ad)
 
         messages.success(
             request,
             f"Спасибо! Ваш отзыв на «{ad.title}» отправлен на модерацию.",
+        )
+        logger.info(
+            "Пользователь %s оставил отзыв #%s к объявлению #%s",
+            request.user.username,
+            review.pk,
+            ad.pk,
         )
         return redirect(ad)
 
@@ -433,6 +501,12 @@ class DeleteUpdateReviewView(LoginRequiredMixin, View):
             return redirect(ad)
 
         if action == "approve_del":
+            logger.info(
+                "Пользователь %s удалил отзыв #%s у объявления #%s",
+                request.user.username,
+                review_object.pk,
+                ad.pk,
+            )
             review_object.delete()
             messages.success(request, "Вы успешно удалили ваш отзыв.")
 
@@ -457,6 +531,12 @@ class DeleteUpdateReviewView(LoginRequiredMixin, View):
                 messages.success(
                     request,
                     "Отзыв обновлён и отправлен на повторную модерацию.",
+                )
+                logger.info(
+                    "Пользователь %s обновил отзыв #%s у объявления #%s",
+                    request.user.username,
+                    changed_review.pk,
+                    ad.pk,
                 )
             else:
                 messages.info(request, "Отзыв остался прежним.")

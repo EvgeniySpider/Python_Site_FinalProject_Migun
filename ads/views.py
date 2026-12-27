@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Prefetch, ProtectedError, Q
@@ -10,6 +12,8 @@ from ads.models import Ad
 from rentals.models import Review
 
 from .forms import AdSearchForm, CreateRentalModelForm, EditAdForm
+
+logger = logging.getLogger(__name__)
 
 
 class AdListView(View):
@@ -110,6 +114,12 @@ class CreateAdView(LoginRequiredMixin, View):
         ad.save()
 
         messages.success(request, f"Вы успешно создали объявление об аренде {ad.title}")
+        logger.info(
+            "Создано объявление #%s «%s» автором %s",
+            ad.pk,
+            ad.title,
+            request.user.username,
+        )
         return redirect(ad)
 
 
@@ -136,10 +146,22 @@ class EditAdView(LoginRequiredMixin, View):
             ad.moderation_comment = ""
             ad.save()
             messages.success(request, "Объявление обновлено и отправлено на модерацию.")
+            logger.info(
+                "Обновлено объявление #%s автором %s (status=%s)",
+                ad.pk,
+                request.user.username,
+                ad.status,
+            )
         elif "is_active" in form.changed_data:
             ad.save()
             action_text = "опубликовано" if ad.is_active else "снято с публикации"
             messages.success(request, f"Объявление «{ad.title}» {action_text}.")
+            logger.info(
+                "Обновлено объявление #%s автором %s (status=%s)",
+                ad.pk,
+                request.user.username,
+                ad.status,
+            )
         else:
             messages.info(request, "Вы не внесли никаких изменений.")
 
@@ -157,12 +179,21 @@ class DeleteAdView(LoginRequiredMixin, View):
         try:
             ad.delete()
             messages.success(request, f"Объявление «{title}» успешно удалено.")
+            logger.info(
+                "Удалено объявление #%s «%s» автором %s",
+                pk,
+                title,
+                request.user.username,
+            )
         except ProtectedError:
             ad.is_active = False
             ad.save(update_fields=["is_active"])
             messages.warning(
                 request,
                 f"По объявлению «{title}» уже есть оформленные сделки, поэтому оно не удалено, а снято с публикации.",
+            )
+            logger.warning(
+                "Объявление #%s нельзя удалить (есть сделки), снято с публикации", ad.pk
             )
         return redirect("home")
 

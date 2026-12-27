@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -8,6 +10,8 @@ from django.views import View
 from django.views.generic import CreateView
 
 from .forms import CustomLoginForm, CustomUserCreationForm, UserDataForm
+
+logger = logging.getLogger(__name__)
 
 
 class SignUpView(UserPassesTestMixin, CreateView):
@@ -27,6 +31,11 @@ class SignUpView(UserPassesTestMixin, CreateView):
         response = super().form_valid(form)
         login(self.request, self.object)
         messages.success(self.request, f"Добро пожаловать, {self.object.username}!")
+        logger.info(
+            "Зарегистрирован новый пользователь: %s (id=%s)",
+            self.object.username,
+            self.object.pk,
+        )
         return response
 
 
@@ -49,7 +58,11 @@ class UserDataView(LoginRequiredMixin, View):
         if form.is_valid():
             form.save()
             messages.success(request, "Данные в профиле успешно обновлены!")
+            logger.info("Пользователь %s обновил профиль", request.user.username)
             return redirect("user_profile")
 
         messages.error(request, "Пожалуйста, исправьте ошибки в форме.")
+        logger.debug(
+            "Пользователь %s пытался обновить свой профиль", request.user.username
+        )
         return render(request, "users/user_profile.html", {"form": form})
