@@ -61,12 +61,13 @@ class UserDataView(LoginRequiredMixin, View):
             logger.info(
                 "Пользователь %s обновил следующие данные в своём профиле: %s",
                 request.user.username,
-                form.changed_data
+                form.changed_data,
             )
             return redirect("user_profile")
 
         messages.error(request, "Пожалуйста, исправьте ошибки в форме.")
         logger.debug(
-            "Пользователь %s пытался обновить свой профиль (ошибки в форме)", request.user.username
+            "Пользователь %s пытался обновить свой профиль (ошибки в форме)",
+            request.user.username,
         )
         return render(request, "users/user_profile.html", {"form": form})

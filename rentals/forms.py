@@ -68,3 +68,4 @@ class ReviewForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Review
         fields = ("review_title", "review_text", "rating")
+        widgets = {"review_text": forms.Textarea(attrs={"rows": 4})}

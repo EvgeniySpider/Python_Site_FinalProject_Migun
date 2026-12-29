@@ -42,8 +42,16 @@ class TransactionAdmin(admin.ModelAdmin):
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
-    list_display = ("id", "ad", "author", "rating", "created_at")
-    list_filter = ("rating",)
+    list_display = (
+        "id",
+        "ad",
+        "author",
+        "rating",
+        "created_at",
+        "deal_status",
+        "status",
+    )
+    list_filter = ("rating", "deal_status", "status")
     list_select_related = ("ad", "author")
     search_fields = ("ad__title", "author__username", "review_title", "review_text")
     readonly_fields = ("created_at",)

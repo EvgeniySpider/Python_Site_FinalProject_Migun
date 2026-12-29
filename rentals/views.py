@@ -39,7 +39,7 @@ class ModerationView(View):
 
         reviews = (
             Review.objects.filter(status=Review.Status.PENDING)
-            .select_related("ad__category", "ad__author")
+            .select_related("ad__category", "author")
             .order_by("created_at")
         )
 
@@ -81,7 +81,7 @@ class ModerationView(View):
                     "Модератор %s: отклонил объявление #%s, причина: [%s]",
                     request.user.username,
                     pk,
-                    comment
+                    comment,
                 )
 
             ad.save(update_fields=["status", "moderation_comment", "updated_at"])
@@ -121,7 +121,7 @@ class ModerationView(View):
                     "Модератор %s: отклонил отзыв #%s, причина: [%s]",
                     request.user.username,
                     pk,
-                    comment
+                    comment,
                 )
 
             review.save(update_fields=["status", "moderation_comment"])
@@ -323,7 +323,7 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         "Арендодатель %s отклонил заявку #%s по аренде %s",
                         request.user.username,
                         pk,
-                        rental_object.ad.title
+                        rental_object.ad.title,
                     )
                 else:
                     rental_object.status = RentalRequest.Status.APPROVED
@@ -342,7 +342,7 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         "Арендодатель %s одобрил заявку #%s по аренде %s и ждёт оплаты от арендатора",
                         request.user.username,
                         pk,
-                        rental_object.ad.title
+                        rental_object.ad.title,
                     )
 
                 return redirect("ad_incoming_requests")
