@@ -117,6 +117,28 @@ def approved_ad(author: User, category: Category) -> Ad:
 
 
 @pytest.fixture
+def inactive_ad(author: User, category: Category) -> Ad:
+    """Одобренное но неактивное объявление (не должно быть видно в каталоге)."""
+    today = timezone.localdate()
+    return Ad.objects.create(
+        author=author,
+        category=category,
+        title="Балахон «Гуси»",
+        description="Балахон от известной фирмы «Гуси»",
+        size="50-52",
+        price=Decimal("600.00"),
+        city="Калининград",
+        district_or_street="Ленинградский район",
+        phone="+79994445566",
+        email="author@example.com",
+        available_from=today,
+        available_to=today + timedelta(days=29),
+        status=Ad.Status.APPROVED,
+        is_active=False,
+    )
+
+
+@pytest.fixture
 def pending_ad(author: User, category: Category) -> Ad:
     """Объявление на модерации (не должно быть видно в каталоге)."""
     return Ad.objects.create(
