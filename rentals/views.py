@@ -62,9 +62,8 @@ class ModerationView(View):
                     request, f"Объявление «{ad.title}» одобрено и опубликовано."
                 )
                 logger.info(
-                    "Модератор %s: action=%s для объекта #%s",
+                    "Модератор %s: одобрил объявление #%s, теперь оно видно всем",
                     request.user.username,
-                    action,
                     pk,
                 )
             elif action == "reject_ad":
@@ -79,10 +78,10 @@ class ModerationView(View):
                 ad.moderation_comment = comment
                 messages.warning(request, f"Объявление «{ad.title}» отклонено.")
                 logger.info(
-                    "Модератор %s: action=%s для объекта #%s",
+                    "Модератор %s: отклонил объявление #%s, причина: [%s]",
                     request.user.username,
-                    action,
                     pk,
+                    comment
                 )
 
             ad.save(update_fields=["status", "moderation_comment", "updated_at"])
@@ -102,9 +101,8 @@ class ModerationView(View):
                     request, f"Отзыв {review_label} одобрен и опубликован."
                 )
                 logger.info(
-                    "Модератор %s: action=%s для объекта #%s",
+                    "Модератор %s: одобрил отзыв #%s, теперь он виден всем",
                     request.user.username,
-                    action,
                     pk,
                 )
 
@@ -120,10 +118,10 @@ class ModerationView(View):
                 review.moderation_comment = comment
                 messages.warning(request, f"Отзыв {review_label} отклонён.")
                 logger.info(
-                    "Модератор %s: action=%s для объекта #%s",
+                    "Модератор %s: отклонил отзыв #%s, причина: [%s]",
                     request.user.username,
-                    action,
                     pk,
+                    comment
                 )
 
             review.save(update_fields=["status", "moderation_comment"])
@@ -274,10 +272,9 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         f"Вы отменили оплату аренды «{rental_object.ad.title}». Заявка отменена.",
                     )
                     logger.info(
-                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        "Арендатор %s отклонил оплату транзакции #%s",
                         request.user.username,
-                        lessor_answer,
-                        pk,
+                        tx.pk,
                     )
                 else:
                     tx.status = Transaction.Status.SUCCESS
@@ -287,10 +284,9 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         f"Оплата аренды «{rental_object.ad.title}» на сумму {tx.amount} ₽ прошла успешно!",
                     )
                     logger.info(
-                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        "Арендатор %s оплатил транзакцию #%s",
                         request.user.username,
-                        lessor_answer,
-                        pk,
+                        tx.pk,
                     )
 
                 return redirect("ad_incoming_requests")
@@ -324,10 +320,10 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         ),
                     )
                     logger.info(
-                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        "Арендодатель %s отклонил заявку #%s по аренде %s",
                         request.user.username,
-                        lessor_answer,
                         pk,
+                        rental_object.ad.title
                     )
                 else:
                     rental_object.status = RentalRequest.Status.APPROVED
@@ -343,10 +339,10 @@ class RentalRequestListView(LoginRequiredMixin, View):
                         f"Заявка на «{rental_object.ad.title}» одобрена! Ожидается оплата {rental_object.total_price} ₽.",
                     )
                     logger.info(
-                        "Пользователь %s выполнил действие %s по заявке #%s",
+                        "Арендодатель %s одобрил заявку #%s по аренде %s и ждёт оплаты от арендатора",
                         request.user.username,
-                        lessor_answer,
                         pk,
+                        rental_object.ad.title
                     )
 
                 return redirect("ad_incoming_requests")
@@ -448,9 +444,8 @@ class ReviewView(LoginRequiredMixin, View):
         except IntegrityError:
             messages.warning(request, "Вы уже оставляли отзыв на это объявление.")
             logger.warning(
-                "Пользователь %s оставил отзыв #%s к объявлению #%s",
+                "Пользователь %s попытался оставить отзыв к объявлению #%s (отзыв уже существует)",
                 request.user.username,
-                review.pk,
                 ad.pk,
             )
             return redirect(ad)

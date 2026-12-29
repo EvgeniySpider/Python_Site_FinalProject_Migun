@@ -147,7 +147,7 @@ class EditAdView(LoginRequiredMixin, View):
             ad.save()
             messages.success(request, "Объявление обновлено и отправлено на модерацию.")
             logger.info(
-                "Обновлено объявление #%s автором %s (status=%s)",
+                "Обновлено объявление #%s арендодателем %s (status=%s) и отправлено на модерацию",
                 ad.pk,
                 request.user.username,
                 ad.status,
@@ -157,8 +157,9 @@ class EditAdView(LoginRequiredMixin, View):
             action_text = "опубликовано" if ad.is_active else "снято с публикации"
             messages.success(request, f"Объявление «{ad.title}» {action_text}.")
             logger.info(
-                "Обновлено объявление #%s автором %s (status=%s)",
+                "Объявление #%s %s арендодателем %s (status=%s)",
                 ad.pk,
+                action_text,
                 request.user.username,
                 ad.status,
             )
