@@ -33,3 +33,7 @@ migrate: ## Применить миграции Django
 lint: ## Запустить линтер с авто-исправлениями
 	ruff check --fix .
 	ruff format .
+
+# Запустить тесты
+test: ## Запустить pytest-тесты
+	pytest
