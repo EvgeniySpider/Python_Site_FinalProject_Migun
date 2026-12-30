@@ -95,6 +95,11 @@ def category(db) -> Category:
 
 
 @pytest.fixture
+def second_category(db) -> Category:
+    return Category.objects.create(name="Костюмы", slug="kostyumy")
+
+
+@pytest.fixture
 def approved_ad(author: User, category: Category) -> Ad:
     """Одобренное и активное объявление (видно в каталоге)."""
     today = timezone.localdate()
@@ -111,6 +116,23 @@ def approved_ad(author: User, category: Category) -> Ad:
         email="author@example.com",
         available_from=today,
         available_to=today + timedelta(days=30),
+        status=Ad.Status.APPROVED,
+        is_active=True,
+    )
+
+
+@pytest.fixture
+def second_approved_ad(author: User, second_category: Category) -> Ad:
+    return Ad.objects.create(
+        author=author,
+        category=second_category,
+        title="Смокинг классический",
+        description="Чёрный костюм для свадьбы и торжеств",
+        size="L",
+        price=Decimal("2500.00"),
+        city="Москва",
+        district_or_street="Арбат",
+        phone="+79994445566",
         status=Ad.Status.APPROVED,
         is_active=True,
     )
