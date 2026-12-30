@@ -116,3 +116,82 @@ def test_success_login(anon_client: Client, user: User):
     assert response.context["user"].pk == user.pk
     assert user.check_password("StrongPassword123!")
     assert f"Личный кабинет ({user.username})".encode() in response.content
+
+
+@pytest.mark.parametrize(
+    "key, value, expected_error_field",
+    (
+        ("username", "", "username"),
+        ("username", "renter_user", "username"),
+        ("email", "", "email"),
+        ("email", "renter@example.com", "email"),
+        ("password1", "incorrect_password", "password2"),
+        ("password2", "incorrect_password", "password2"),
+        ("password2", "short", "password2"),
+    ),
+)
+def test_unsuccessful_registration(
+    anon_client: Client, key: str, value: str, expected_error_field: str, user: User
+):
+    url: str = reverse("register")
+    data = {
+        "username": "user",
+        "email": "user@gmail.com",
+        "first_name": "Ivan",
+        "last_name": "Ivanov",
+        "password1": "123456789abcdef",
+        "password2": "123456789abcdef",
+    }
+    data[key] = value
+    if value == "short":
+        data["password1"] = "short"
+    response = anon_client.post(url, data=data)
+
+    assert response.status_code == HTTPStatus.OK
+    assert User.objects.count() == 1
+    assert expected_error_field in response.context["form"].errors
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    (
+        ("username", "unexist_username"),
+        ("password", "unexist_password"),
+    ),
+)
+def test_unsuccessful_login(anon_client: Client, key: str, value: str, user: User):
+    url: str = reverse("login")
+    data = {"username": user.username, "password": "StrongPassword123!"}
+    data[key] = value
+
+    response = anon_client.post(url, data=data)
+
+    assert response.status_code == HTTPStatus.OK
+    assert not response.context["user"].is_authenticated
+    assert "__all__" in response.context["form"].errors
+
+
+def test_logout(auth_client: Client):
+    url: str = reverse("logout")
+    response = auth_client.post(url, follow=True)
+
+    assert response.status_code == HTTPStatus.OK
+    assert not response.context["user"].is_authenticated
+    assert "Регистрация".encode() in response.content
+    assert response.redirect_chain == [(reverse("home"), HTTPStatus.FOUND)]
+
+
+def test_unsuccessful_logout(auth_client: Client):
+    url: str = reverse("logout")
+    response = auth_client.get(url)
+    assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+    assert not response.redirect_chain
+
+
+@pytest.mark.parametrize("action", ("login", "register"))
+def test_redirect_authenticated_user(auth_client: Client, action: str):
+    url: str = reverse(action)
+
+    response = auth_client.get(url, follow=True)
+    assert response.status_code == HTTPStatus.OK
+    assert response.redirect_chain == [(reverse("home"), HTTPStatus.FOUND)]
