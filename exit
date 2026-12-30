@@ -1,0 +1,47 @@
+[1mdiff --git a/tests/test_home.py b/tests/test_home.py[m
+[1mindex 14c3e73..4271a41 100644[m
+[1m--- a/tests/test_home.py[m
+[1m+++ b/tests/test_home.py[m
+[36m@@ -7,7 +7,7 @@[m [mfrom django.urls import reverse[m
+ from ads.models import Ad, Category[m
+ [m
+ [m
+[31m-@pytest.mark.django_db[m
+[32m+[m
+ def test_home_for_anonymous_user([m
+     approved_ad: Ad, pending_ad: Ad, inactive_ad: Ad, anon_client: Client[m
+ ):[m
+[36m@@ -25,7 +25,7 @@[m [mdef test_home_for_anonymous_user([m
+     assert "Выход".encode() not in response.content[m
+ [m
+ [m
+[31m-@pytest.mark.django_db[m
+[32m+[m
+ def test_home_for_authenticated_user([m
+     approved_ad: Ad, pending_ad: Ad, inactive_ad: Ad, auth_client: Client[m
+ ):[m
+[36m@@ -43,7 +43,7 @@[m [mdef test_home_for_authenticated_user([m
+     assert "Выход".encode() in response.content[m
+ [m
+ [m
+[31m-@pytest.mark.django_db[m
+[32m+[m
+ @pytest.mark.parametrize([m
+     ("query_params", "expected_present", "expected_absent"),[m
+     [[m
+[36m@@ -99,7 +99,6 @@[m [mdef test_home_search_filters([m
+         assert title not in html[m
+ [m
+ [m
+[31m-@pytest.mark.django_db[m
+ def test_home_filter_by_category([m
+     approved_ad: Ad,[m
+     second_approved_ad: Ad,[m
+[36m@@ -113,7 +112,6 @@[m [mdef test_home_filter_by_category([m
+     assert list(response.context["ads"]) == [approved_ad][m
+ [m
+ [m
+[31m-@pytest.mark.django_db[m
+ def test_home_invalid_price_range_shows_error([m
+     approved_ad: Ad,[m
+     anon_client: Client,[m

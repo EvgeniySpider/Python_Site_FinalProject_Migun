@@ -7,7 +7,6 @@ from django.urls import reverse
 from ads.models import Ad, Category
 
 
-@pytest.mark.django_db
 def test_home_for_anonymous_user(
     approved_ad: Ad, pending_ad: Ad, inactive_ad: Ad, anon_client: Client
 ):
@@ -25,7 +24,6 @@ def test_home_for_anonymous_user(
     assert "Выход".encode() not in response.content
 
 
-@pytest.mark.django_db
 def test_home_for_authenticated_user(
     approved_ad: Ad, pending_ad: Ad, inactive_ad: Ad, auth_client: Client
 ):
@@ -43,7 +41,6 @@ def test_home_for_authenticated_user(
     assert "Выход".encode() in response.content
 
 
-@pytest.mark.django_db
 @pytest.mark.parametrize(
     ("query_params", "expected_present", "expected_absent"),
     [
@@ -99,7 +96,6 @@ def test_home_search_filters(
         assert title not in html
 
 
-@pytest.mark.django_db
 def test_home_filter_by_category(
     approved_ad: Ad,
     second_approved_ad: Ad,
@@ -113,7 +109,6 @@ def test_home_filter_by_category(
     assert list(response.context["ads"]) == [approved_ad]
 
 
-@pytest.mark.django_db
 def test_home_invalid_price_range_shows_error(
     approved_ad: Ad,
     anon_client: Client,
