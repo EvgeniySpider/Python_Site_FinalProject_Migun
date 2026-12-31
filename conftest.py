@@ -6,7 +6,7 @@ from django.test import Client
 from django.utils import timezone
 
 from ads.models import Ad, Category
-from rentals.models import RentalRequest, Transaction
+from rentals.models import RentalRequest, Review, Transaction
 from users.models import User
 
 
@@ -216,3 +216,16 @@ def completed_rental(user: User, approved_ad: Ad) -> RentalRequest:
         status=Transaction.Status.SUCCESS,
     )
     return req
+
+
+@pytest.fixture
+def submitted_review(completed_rental: RentalRequest) -> Review:
+    return Review.objects.create(
+        ad=completed_rental.ad,
+        author=completed_rental.renter,
+        rating=Review.Rating.FIVE,
+        review_title="Шикарное платье",
+        review_text="Заказывали платье для дня рождения, оно нас не подвело",
+        deal_status=Review.DealStatus.COMPLETED,
+        status=Review.Status.APPROVED,
+    )
