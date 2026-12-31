@@ -183,7 +183,7 @@ def test_logout(auth_client: Client):
 
 def test_unsuccessful_logout(auth_client: Client):
     url: str = reverse("logout")
-    response = auth_client.get(url)
+    response = auth_client.get(url, follow=True)
     assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
     assert not response.redirect_chain
 
@@ -195,3 +195,116 @@ def test_redirect_authenticated_user(auth_client: Client, action: str):
     response = auth_client.get(url, follow=True)
     assert response.status_code == HTTPStatus.OK
     assert response.redirect_chain == [(reverse("home"), HTTPStatus.FOUND)]
+
+
+def test_redirect_unauthorized_user(anon_client: Client):
+    url_profile: str = reverse("user_profile")
+    url_login: str = reverse("login")
+
+    response = anon_client.get(url_profile, follow=True)
+    assert response.status_code == HTTPStatus.OK
+    assert response.redirect_chain == [
+        (f"{url_login}?next={url_profile}", HTTPStatus.FOUND)
+    ]
+
+
+@pytest.mark.parametrize(
+    (
+        "first_name, last_name, patronymic, email, phone_number, "
+        "city, street, house_number, apartment_number"
+    ),
+    (
+        (
+            "Евгений",
+            "Петров",
+            "Петрович",
+            "my_mail@mail.ru",
+            "+7 (999) 123-45-67",
+            "Москва",
+            "Расторгуевский пер.",
+            "14",
+            "14",
+        ),
+        ("", "", "", "my_mail@gmail.com", "", "", "", "", ""),
+    ),
+)
+def test_successful_change_user_data(
+    auth_client: Client,
+    user: User,
+    first_name: str,
+    last_name: str,
+    patronymic: str,
+    email: str,
+    phone_number: str,
+    city: str,
+    street: str,
+    house_number: str,
+    apartment_number: str,
+):
+    url: str = reverse("user_profile")
+    data = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "patronymic": patronymic,
+        "email": email,
+        "phone_number": phone_number,
+        "city": city,
+        "street": street,
+        "house_number": house_number,
+        "apartment_number": apartment_number,
+    }
+
+    response = auth_client.post(url, data=data, follow=True)
+    user.refresh_from_db()
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.redirect_chain == [(url, HTTPStatus.FOUND)]
+    assert user.first_name == first_name
+    assert user.last_name == last_name
+    assert user.patronymic == patronymic
+    assert user.email == email
+    expected_phone = "+79991234567" if phone_number else ""
+    assert user.phone_number == expected_phone
+    assert user.city == city
+    assert user.street == street
+    assert user.house_number == house_number
+    assert user.apartment_number == apartment_number
+
+
+@pytest.mark.parametrize(
+    "key, value, expected_error_field",
+    [
+        ("email", "garbage", "email"),
+        ("email", "author@example.com", "email"),
+        ("phone_number", "garbage", "phone_number"),
+        ("apartment_number", "A" * 21, "apartment_number"),
+    ],
+)
+def test_unsuccessful_change_user_data(
+    auth_client: Client,
+    user: User,
+    author: User,
+    key: str,
+    value: str,
+    expected_error_field: str,
+):
+
+    url: str = reverse("user_profile")
+    data = {
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "patronymic": user.patronymic,
+        "email": user.email,
+        "phone_number": user.phone_number,
+        "city": user.city,
+        "street": user.street,
+        "house_number": user.house_number,
+        "apartment_number": user.apartment_number,
+    }
+    data[key] = value
+
+    response = auth_client.post(url, data=data)
+
+    assert response.status_code == HTTPStatus.OK
+    assert expected_error_field in response.context["form"].errors
+    assert len(response.context["form"].errors) == 1
