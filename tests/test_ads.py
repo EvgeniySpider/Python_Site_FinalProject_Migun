@@ -2,6 +2,7 @@ from http import HTTPStatus
 
 import pytest
 from django.test import Client
+from django.urls import reverse
 from django.utils.formats import number_format
 
 from ads.models import Ad
@@ -60,30 +61,54 @@ def test_get_ad_page(
         assert "Ваше объявление" in html
 
 
-@pytest.mark.parametrize("status", ("PENDING", "APPROVED", "REJECTED"))
+@pytest.mark.parametrize(
+    "status, is_review_author",
+    [
+        ("PENDING", True),
+        ("APPROVED", True),
+        ("REJECTED", True),
+        ("PENDING", False),
+        ("APPROVED", False),
+        ("REJECTED", False),
+    ],
+)
 def test_review_on_ad_page(
-    author_client: Client, submitted_review: Review, status: str
+    author_client: Client,
+    auth_client: Client,
+    submitted_review: Review,
+    status: str,
+    is_review_author: bool,
 ):
     url: str = submitted_review.ad.get_absolute_url()
+    base_url: str = reverse("review_manage", args=[submitted_review.pk])
+    edit_link, delete_link = f'{base_url}?action=edit"', f'{base_url}?action=delete"'
 
-    submitted_review.status = Review.Status.__dict__[status]
+    submitted_review.status = Review.Status[status]
     submitted_review.save()
-    submitted_review.refresh_from_db()
 
-    response = author_client.get(url)
+    response = auth_client.get(url) if is_review_author else author_client.get(url)
     html = response.content.decode()
+
     assert response.status_code == HTTPStatus.OK
 
-    if submitted_review.status == Review.Status.APPROVED:
+    if submitted_review.status == Review.Status.APPROVED or is_review_author:
         assert len(response.context["ad_object"].visible_reviews) == 1
         assert response.context["ad_object"].visible_reviews[0] == submitted_review
-
         assert submitted_review.author.username in html
         assert submitted_review.get_deal_status_display() in html
         assert submitted_review.get_rating_display() in html
         assert submitted_review.review_title in html
         assert submitted_review.review_text in html
         assert submitted_review.created_at.strftime("%d.%m.%Y") in html
-
     else:
         assert submitted_review.author.username not in html
+        assert submitted_review.review_title not in html
+        assert submitted_review.review_text not in html
+        assert not response.context["ad_object"].visible_reviews
+
+    if is_review_author:
+        assert edit_link in html
+        assert delete_link in html
+    else:
+        assert edit_link not in html
+        assert delete_link not in html
