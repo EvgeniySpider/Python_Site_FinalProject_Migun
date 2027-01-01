@@ -112,3 +112,77 @@ def test_review_on_ad_page(
     else:
         assert edit_link not in html
         assert delete_link not in html
+
+
+@pytest.mark.parametrize(
+    "ad_status, client_type",
+    [
+        ("inactive", "anon"),
+        ("inactive", "auth"),
+        ("inactive", "author"),
+        ("inactive", "moderator"),
+        ("pending", "anon"),
+        ("pending", "auth"),
+        ("pending", "author"),
+        ("pending", "moderator"),
+        ("rejected", "anon"),
+        ("rejected", "auth"),
+        ("rejected", "author"),
+        ("rejected", "moderator"),
+    ],
+)
+def test_inactive_and_pending_ad_page(
+    inactive_ad: Ad,
+    pending_ad: Ad,
+    rejected_ad: Ad,
+    anon_client: Client,
+    auth_client: Client,
+    author_client: Client,
+    moderator_client: Client,
+    ad_status: str,
+    client_type: str,
+):
+    ads = {
+        "inactive": inactive_ad,
+        "pending": pending_ad,
+        "rejected": rejected_ad,
+    }
+
+    clients = {
+        "anon": anon_client,
+        "auth": auth_client,
+        "author": author_client,
+        "moderator": moderator_client,
+    }
+
+    url: str = ads[ad_status].get_absolute_url()
+    response = clients[client_type].get(url)
+    ad: Ad = ads[ad_status]
+    html = response.content.decode()
+
+    expected_status = (
+        HTTPStatus.OK
+        if client_type in {"author", "moderator"}
+        else HTTPStatus.NOT_FOUND
+    )
+    assert response.status_code == expected_status
+
+    if client_type in {"author", "moderator"}:
+        assert ad.title in html
+        assert ad.description in html
+        assert f"{ad.author.first_name} {ad.author.last_name}" in html
+        assert ad.created_at.strftime("%d.%m.%Y") in html
+        assert response.context["ad_object"] == ad
+        assert f"Статус объявления: {ad.get_status_display()}" in html
+
+        if client_type == "author":
+            assert "Ваше объявление" in html
+        else:
+            assert "Ваше объявление" not in html
+        if ad_status == "inactive":
+            assert "Снято с публикации" in html
+        if ad_status == "rejected":
+            assert ad.moderation_comment in html
+    else:
+        assert response.context is None or "ad_object" not in response.context
+        assert ad.title not in html

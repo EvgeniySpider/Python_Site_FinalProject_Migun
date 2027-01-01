@@ -139,6 +139,23 @@ def second_approved_ad(author: User, second_category: Category) -> Ad:
 
 
 @pytest.fixture
+def pending_ad(author: User, category: Category) -> Ad:
+    """Объявление на модерации (не должно быть видно в каталоге)."""
+    return Ad.objects.create(
+        author=author,
+        category=category,
+        title="Зимнее пальто",
+        description="Тёплое шерстяное пальто",
+        size="L",
+        price=Decimal("1500.00"),
+        city="Москва",
+        phone="+79994445566",
+        status=Ad.Status.PENDING,
+        is_active=True,
+    )
+
+
+@pytest.fixture
 def inactive_ad(author: User, category: Category) -> Ad:
     """Одобренное но неактивное объявление (не должно быть видно в каталоге)."""
     today = timezone.localdate()
@@ -161,19 +178,20 @@ def inactive_ad(author: User, category: Category) -> Ad:
 
 
 @pytest.fixture
-def pending_ad(author: User, category: Category) -> Ad:
-    """Объявление на модерации (не должно быть видно в каталоге)."""
+def rejected_ad(author: User, category: Category) -> Ad:
+    """Объявление отклонено модератором (не должно быть видно в каталоге)."""
     return Ad.objects.create(
         author=author,
         category=category,
-        title="Зимнее пальто",
-        description="Тёплое шерстяное пальто",
-        size="L",
-        price=Decimal("1500.00"),
+        title="Зимняя шапка",
+        description="Зимняя шапка-ушанка - ушам будет тепло",
+        size="XL",
+        price=Decimal("250.00"),
         city="Москва",
         phone="+79994445566",
-        status=Ad.Status.PENDING,
+        status=Ad.Status.REJECTED,
         is_active=True,
+        moderation_comment="Нечёткое фото",
     )
 
 
