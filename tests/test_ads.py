@@ -131,7 +131,7 @@ def test_review_on_ad_page(
         ("rejected", "moderator"),
     ],
 )
-def test_inactive_and_pending_ad_page(
+def test_inactive_pending_and_rejected_ad_page(
     inactive_ad: Ad,
     pending_ad: Ad,
     rejected_ad: Ad,
