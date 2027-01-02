@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import number_format
 
+from ads.forms import EditAdForm
 from ads.models import Ad, Category
 from core import settings
 from rentals.models import Review
@@ -323,3 +324,204 @@ def test_ad_create_success(
     else:
         assert not ad.image
         assert ad.image.name == ""
+
+
+@pytest.mark.parametrize(
+    "required_field", ("title", "price", "description", "city", "phone")
+)
+def test_ad_create_invalid_data(
+    auth_client: Client, category: Category, required_field: str
+):
+    url: str = reverse("ad_create")
+    data = {
+        "category": category.pk,
+        "title": "Шапка",
+        "description": "Зимняя шапка-ушанка",
+        "size": "52",
+        "price": Decimal("300.00"),
+        "city": "Москва",
+        "district_or_street": "Пушкина",
+        "phone": "+7 (999) 123-45-67",
+        "email": "renter@example.com",
+        "image": SimpleUploadedFile(
+            "cool_shapka.png",
+            TINY_PNG,
+            content_type="image/png",
+        ),
+        "available_from": timezone.localdate(),
+        "available_to": timezone.localdate() + timedelta(days=30),
+    }
+
+    data[required_field] = ""
+
+    assert Ad.objects.count() == 0
+    response = auth_client.post(url, data=data)
+    assert response.status_code == HTTPStatus.OK
+    assert required_field in response.context["form"].errors
+    assert Ad.objects.count() == 0
+
+
+def test_ad_edit_page(author_client: Client, approved_ad: Ad):
+    url: str = reverse("ad_edit", kwargs={"pk": approved_ad.pk})
+
+    response = author_client.get(url)
+
+    assert response.status_code == HTTPStatus.OK
+    html = response.content.decode()
+    assert isinstance(response.context["form"], EditAdForm)
+    assert response.context["form"].instance == approved_ad
+
+    assert "Редактирование объявления" in html
+    assert "Заголовок" in html
+    assert "Стоимость аренды (в день)" in html
+    assert "Доступно с" in html
+    assert "Доступно по" in html
+    assert "Сохранить изменения" in html
+
+
+def test_ad_edit_page_redirects_anon_to_login(
+    anon_client: Client,
+    approved_ad: Ad,
+):
+    url: str = reverse("ad_edit", kwargs={"pk": approved_ad.pk})
+
+    response = anon_client.get(url, follow=True)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.redirect_chain == [
+        (f"{reverse('login')}?next={url}", HTTPStatus.FOUND)
+    ]
+
+
+@pytest.mark.parametrize("client_type", ("auth_client", "moderator_client"))
+def test_ad_edit_page_returns_404_for_non_author(
+    auth_client: Client,
+    moderator_client: Client,
+    approved_ad: Ad,
+    client_type: str,
+):
+    url: str = reverse("ad_edit", kwargs={"pk": approved_ad.pk})
+    clients = {
+        "auth_client": auth_client,
+        "moderator_client": moderator_client,
+    }
+
+    response = clients[client_type].get(url)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.parametrize(
+    (
+        "is_category, title, description, size, price, city, district_or_street,"
+        " phone, email, with_image, is_active, available_from, available_to"
+    ),
+    [
+        (
+            True,
+            "Шапка",
+            "Зимняя шапка-ушанка",
+            "XL",
+            Decimal("300.00"),
+            "Москва",
+            "Пушкина",
+            "+7 (999) 123-45-67",
+            "renter@example.com",
+            True,
+            True,
+            timezone.localdate(),
+            timezone.localdate() + timedelta(days=30),
+        ),
+        (
+            False,
+            "Шапка",
+            "Зимняя шапка-ушанка",
+            "",
+            Decimal("200.00"),
+            "Псков",
+            "",
+            "+79521181234",
+            "",
+            False,
+            False,
+            "",
+            "",
+        ),
+    ],
+)
+def test_ad_edit_success(
+    tmp_path: Path,
+    settings: settings,
+    category: Category,
+    author_client: Client,
+    approved_ad: Ad,
+    is_category: bool,
+    title: str,
+    description: str,
+    size: str,
+    price: Decimal,
+    city: str,
+    district_or_street: str,
+    phone: str,
+    email: str,
+    with_image: bool,
+    is_active: bool,
+    available_from: date | str,
+    available_to: date | str,
+):
+    url: str = reverse("ad_edit", kwargs={"pk": approved_ad.pk})
+
+    settings.MEDIA_ROOT = tmp_path
+    data = {
+        "category": category.pk if is_category else "",
+        "title": title,
+        "description": description,
+        "size": size,
+        "price": price,
+        "city": city,
+        "district_or_street": district_or_street,
+        "phone": phone,
+        "email": email,
+        "is_active": is_active,
+        "available_from": available_from,
+        "available_to": available_to,
+    }
+
+    if with_image:
+        data["image"] = SimpleUploadedFile(
+            "cool_shapka.png",
+            TINY_PNG,
+            content_type="image/png",
+        )
+    assert Ad.objects.count() == 1
+    response = author_client.post(url, data=data, follow=True)
+    assert Ad.objects.count() == 1
+    ad = Ad.objects.get(pk=approved_ad.pk)
+    assert response.status_code == HTTPStatus.OK
+    assert response.redirect_chain == [(ad.get_absolute_url(), HTTPStatus.FOUND)]
+
+    assert ad.category.pk == data["category"] if is_category else ad.category is None
+    assert ad.title == data["title"]
+    assert ad.description == data["description"]
+    assert ad.size == data["size"]
+    assert ad.price == data["price"]
+    assert ad.city == data["city"]
+    assert ad.district_or_street == data["district_or_street"]
+    assert ad.phone == data["phone"]
+    assert ad.email == data["email"]
+    assert (
+        ad.image.name.replace("clothes/", "") == data["image"].name
+        if with_image
+        else not ad.image
+    )
+    assert ad.is_active == data["is_active"]
+    assert (
+        ad.available_from == data["available_from"]
+        if data["available_from"]
+        else ad.available_from is None
+    )
+    assert (
+        ad.available_to == data["available_to"]
+        if data["available_to"]
+        else ad.available_to is None
+    )
