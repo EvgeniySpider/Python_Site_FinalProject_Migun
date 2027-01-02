@@ -312,11 +312,12 @@ def test_ad_create_success(
         assert f"по {ad.available_to.strftime('%d.%m.%Y')}" in html
 
     if with_image:
+        assert ad.image.name
+        assert ad.image.name.startswith("clothes/")
         assert f'src="{ad.image.url}"' in html
         assert f'alt="{ad.title}"' in html
+
         saved_path = Path(ad.image.path)
-        assert ad.image
-        assert ad.image.name.startswith("clothes/")
         assert saved_path.is_file()
         assert saved_path.stat().st_size > 0
     else:
